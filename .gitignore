@@ -11,6 +11,7 @@ out
 
 # build output
 dist
+*.tsbuildinfo
 
 # turbo cache
 .turbo
