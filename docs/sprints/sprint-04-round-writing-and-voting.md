@@ -1,0 +1,72 @@
+# Sprint 04 - Writing Rounds and Voting
+
+## Objective
+
+Implement the round loop where players write story pieces over X rounds and vote on the best contribution at the end of each round.
+
+## Scope
+
+- Configurable number of rounds per game.
+- Timed writing phase for each round.
+- Submission persistence and lock-at-timeout behavior.
+- Voting phase at round end.
+- Selection of winning piece per round.
+
+## User Stories
+
+- As a user, I want to write a piece of the story during a round.
+- As a user, I want to vote for the best story piece at the end of each round.
+- As a host, I want clear round progression and timing controls.
+
+## Technical Tasks
+
+1. Round Engine
+- Add game round state machine: writing, voting, results.
+- Persist deadlines and server-authoritative phase transitions.
+- Add host controls for pause, resume, and skip with audit logs.
+
+2. Writing Flow
+- Build writing UI with countdown and autosave draft behavior.
+- Persist one submission per player per round.
+- Lock submissions at timeout with grace-period policy.
+
+3. Voting Flow
+- Build voting UI showing anonymized round submissions.
+- Enforce one vote per player per round and prevent self-vote if required.
+- Compute winning submission and tie-break policy.
+
+4. Query and Cache Strategy
+- Implement TanStack Query invalidation map for round transitions.
+- Add subscription-driven cache updates for real-time state changes.
+
+## Acceptance Criteria
+
+- Game runs for configured round count without manual db intervention.
+- Players can submit exactly one piece per round within time window.
+- Players can cast one valid vote at round end.
+- Winning piece is selected and stored for each round.
+- Round state remains consistent across refresh and reconnect.
+
+## Dependencies
+
+- Sprint 03 join and session core complete.
+
+## Risks and Mitigations
+
+- Risk: Client clock drift causes timing inconsistencies.
+- Mitigation: Server-authoritative timers and phase checks on submit/vote.
+
+- Risk: Duplicate vote writes under retries.
+- Mitigation: Unique constraints and idempotent mutation design.
+
+## Test Plan
+
+- Unit tests for state machine and tie-break logic.
+- Integration tests for writing and voting constraints.
+- Multi-client E2E for complete multi-round scenario.
+
+## Deliverables
+
+- End-to-end round writing and voting loop.
+- Persisted round winners for downstream generation.
+- Stable query invalidation and real-time updates.
