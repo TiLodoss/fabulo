@@ -1,0 +1,193 @@
+# Fabulo
+
+> A collaborative party game where players write a story together — one round at a time — and vote on the best pieces, finishing with an AI-illustrated narrative.
+
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)](https://tanstack.com/query)
+[![Vitest](https://img.shields.io/badge/tested_with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![Turborepo](https://img.shields.io/badge/Turborepo-2-EF4444?logo=turborepo&logoColor=white)](https://turbo.build/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
+---
+
+## Table of Contents
+
+- [About](#about)
+- [Play Modes](#play-modes)
+- [Tech Stack](#tech-stack)
+- [Monorepo Structure](#monorepo-structure)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Database Setup](#database-setup)
+- [Development](#development)
+- [Testing](#testing)
+- [Docker](#docker)
+- [Roadmap](#roadmap)
+- [License](#license)
+
+---
+
+## About
+
+Fabulo is a real-time multiplayer party game played in rounds. Each round, every player writes a piece of a shared story. At the end of the round, all submissions are revealed and players vote for the best one. The winner of each round contributes their piece to the final narrative. Once all rounds are complete, the winning pieces are assembled into a coherent story and illustrated with AI-generated images.
+
+---
+
+## Play Modes
+
+| Mode | Description | Auth required |
+|------|-------------|---------------|
+| **Local** | All players are in the same room. Players identify by username only. | No |
+| **Broadcast** *(future)* | Players join remotely over the internet. | Yes — passkey-based |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | [Next.js 15](https://nextjs.org/) (App Router) |
+| UI | [React 19](https://react.dev/) |
+| Language | [TypeScript 5](https://www.typescriptlang.org/) |
+| Database | [Prisma 6](https://www.prisma.io/) + SQLite |
+| Data Fetching | [TanStack Query 5](https://tanstack.com/query) |
+| Auth *(future)* | [Better Auth](https://better-auth.com/) — passkeys |
+| Testing | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
+| Monorepo | [Turborepo 2](https://turbo.build/) + [Yarn 4](https://yarnpkg.com/) |
+| Container | [Docker](https://www.docker.com/) — multi-stage, single image |
+| CI/CD | GitHub Actions |
+
+---
+
+## Monorepo Structure
+
+```
+fabulo/
+├── apps/
+│   └── web/              # Next.js application (product surface + API routes)
+├── packages/
+│   ├── db/               # Prisma schema, client, migrations, and seed
+│   ├── query/            # TanStack Query configuration and key factories
+│   └── ui/               # Shared UI primitives
+└── docs/
+    └── sprints/          # Sprint backlog and implementation plans
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- [Node.js 22+](https://nodejs.org/)
+- [Yarn 4](https://yarnpkg.com/) — enabled via Corepack (`corepack enable`)
+- [Docker](https://www.docker.com/) *(optional, for container builds)*
+
+### Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/your-org/fabulo.git
+cd fabulo
+
+# Enable Corepack so Yarn 4 is used automatically
+corepack enable
+
+# Install all dependencies
+yarn install
+```
+
+### Database Setup
+
+```bash
+# Generate the Prisma client
+yarn db:generate
+
+# Run migrations (creates the SQLite database)
+yarn db:migrate:dev
+
+# Seed initial data (optional)
+yarn db:seed
+```
+
+Set `DATABASE_URL` in `apps/web/.env.local`:
+
+```env
+DATABASE_URL="file:../../data/dev.db"
+```
+
+---
+
+## Development
+
+```bash
+# Start all apps and packages in watch mode
+yarn dev
+
+# Type-check the entire monorepo
+yarn typecheck
+
+# Lint the entire monorepo
+yarn lint
+
+# Format source files
+yarn format
+```
+
+The web app is available at [http://localhost:3000](http://localhost:3000).  
+The health endpoint is available at [http://localhost:3000/api/health](http://localhost:3000/api/health).
+
+---
+
+## Testing
+
+```bash
+# Run all tests across the monorepo
+yarn test
+```
+
+Tests use Vitest with jsdom and React Testing Library. Test setup lives in `apps/web/src/test/setup.ts`.
+
+---
+
+## Docker
+
+The project ships with a multi-stage Dockerfile that produces a single minimal runtime image.
+
+```bash
+# Build the container image
+docker build -t fabulo .
+
+# Run the container
+docker run -p 3000:3000 \
+  -e DATABASE_URL="file:/data/fabulo.db" \
+  -v fabulo-data:/data \
+  fabulo
+```
+
+---
+
+## Roadmap
+
+Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints/) for full details.
+
+| Sprint | Title | Status |
+|--------|-------|--------|
+| 01 | Foundation and Monorepo | ✅ In progress |
+| 02 | Anonymous Session and Game Room | 🔲 Planned |
+| 03 | Join Phase and Game Session Core | 🔲 Planned |
+| 04 | Writing Rounds and Voting | 🔲 Planned |
+| 05 | Generation and AI Illustrations | 🔲 Planned |
+| 06 | Docker, GitHub CI/CD, and Release | 🔲 Planned |
+| 07 | Broadcast Mode: Auth and Passkeys | 🔲 Future |
+
+---
+
+## License
+
+Distributed under the MIT License. See [LICENSE](./LICENSE) for more information.
