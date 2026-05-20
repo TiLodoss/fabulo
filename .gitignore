@@ -1,0 +1,40 @@
+# dependencies
+node_modules
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+
+# Next.js
+.next
+out
+
+# build output
+dist
+*.tsbuildinfo
+
+# turbo cache
+.turbo
+
+# test coverage
+coverage
+
+# sqlite databases
+*.db
+*.db-shm
+*.db-wal
+
+# environment files
+.env
+.env.local
+.env.*.local
+
+# editor
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

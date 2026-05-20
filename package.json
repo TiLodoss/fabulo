@@ -1,0 +1,28 @@
+{
+  "name": "fabulo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "yarn@4.6.0",
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "db:generate": "yarn workspace @fabulo/db db:generate",
+    "db:migrate": "yarn workspace @fabulo/db db:migrate",
+    "db:migrate:dev": "yarn workspace @fabulo/db db:migrate:dev",
+    "db:seed": "yarn workspace @fabulo/db db:seed",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "prettier": "^3.0.0",
+    "turbo": "^2.0.0",
+    "typescript": "^5.0.0"
+  }
+}

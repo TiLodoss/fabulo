@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.turbo
+coverage
+*.db
+*.db-shm
+*.db-wal
+data/
+.env
+.env.local
+.env.*.local
+README.md
+docs/
