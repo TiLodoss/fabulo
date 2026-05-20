@@ -1,0 +1,11 @@
+// This file is the source of truth for the database schema.
+// Models are added incrementally with each sprint.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
