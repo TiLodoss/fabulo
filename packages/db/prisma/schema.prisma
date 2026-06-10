@@ -9,3 +9,57 @@ datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
+
+enum RoomStatus {
+  OPEN
+  CLOSED
+  EXPIRED
+}
+
+enum LocalSessionRole {
+  HOST
+  PLAYER
+}
+
+model Room {
+  id         String         @id @default(cuid())
+  code       String         @unique
+  status     RoomStatus     @default(OPEN)
+  expiresAt  DateTime
+  closedAt   DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  players    Player[]
+  sessions   LocalSession[]
+}
+
+model Player {
+  id                 String         @id @default(cuid())
+  roomId             String
+  username           String
+  usernameNormalized String
+  userId             String?
+  createdAt          DateTime       @default(now())
+  room               Room           @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sessions           LocalSession[]
+
+  @@index([roomId])
+  @@unique([roomId, usernameNormalized])
+}
+
+model LocalSession {
+  id         String           @id @default(cuid())
+  roomId      String
+  playerId    String
+  role        LocalSessionRole
+  tokenId     String           @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime         @default(now())
+  room        Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  player      Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@index([playerId])
+  @@index([expiresAt])
+}
