@@ -1,3 +1,5 @@
+import { LocalModeClient } from "./local-mode-client";
+
 export default function HomePage() {
-  return <main>Welcome to Fabulo</main>;
+  return <LocalModeClient />;
 }

@@ -26,6 +26,7 @@
   - [Database Setup](#database-setup)
 - [Development](#development)
 - [Testing](#testing)
+- [Local Mode API](#local-mode-api)
 - [Docker](#docker)
 - [Roadmap](#roadmap)
 - [License](#license)
@@ -121,6 +122,25 @@ Set `DATABASE_URL` in `apps/web/.env.local`:
 DATABASE_URL="file:../../data/dev.db"
 ```
 
+For Prisma CLI commands run from `packages/db`, set `DATABASE_URL` in `packages/db/.env`:
+
+```env
+DATABASE_URL="file:./data/fabulo-dev.db"
+```
+
+Local Mode session settings (optional, defaults shown):
+
+```env
+# Required in production. Optional in development.
+LOCAL_MODE_TOKEN_SECRET="replace-with-long-random-secret"
+
+# Default: 180
+LOCAL_MODE_SESSION_TTL_MINUTES="180"
+
+# Default: 240
+LOCAL_MODE_ROOM_TTL_MINUTES="240"
+```
+
 ---
 
 ## Development
@@ -152,6 +172,114 @@ yarn test
 ```
 
 Tests use Vitest with jsdom and React Testing Library. Test setup lives in `apps/web/src/test/setup.ts`.
+
+---
+
+## Local Mode API
+
+Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral sessions.
+
+### Session Cookie
+
+- Cookie name: `fabulo_local_session`
+- Set on room creation and username claim.
+- Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production.
+- Expiry: minimum of room TTL and session TTL.
+
+### Endpoints
+
+#### Create Room
+
+- `POST /api/local/rooms`
+- Request body:
+
+```json
+{
+  "username": "Host"
+}
+```
+
+- Success response (`201`):
+
+```json
+{
+  "roomCode": "AB12CD",
+  "roomExpiresAt": "2026-06-09T12:00:00.000Z",
+  "sessionExpiresAt": "2026-06-09T11:00:00.000Z",
+  "player": {
+    "id": "player-id",
+    "username": "Host",
+    "role": "HOST"
+  }
+}
+```
+
+- Errors: `400` invalid input, `503` room code retry limit, `500` server error.
+
+#### Claim Username
+
+- `POST /api/local/rooms/:code/claim-username`
+- Request body:
+
+```json
+{
+  "username": "Nova"
+}
+```
+
+- Success response (`201`):
+
+```json
+{
+  "roomCode": "AB12CD",
+  "roomExpiresAt": "2026-06-09T12:00:00.000Z",
+  "sessionExpiresAt": "2026-06-09T11:00:00.000Z",
+  "player": {
+    "id": "player-id",
+    "username": "Nova",
+    "role": "PLAYER"
+  }
+}
+```
+
+- Errors: `400` invalid body/username, `404` room unavailable, `409` username taken, `500` server error.
+
+#### List Players
+
+- `GET /api/local/rooms/:code/players`
+- Success response (`200`):
+
+```json
+{
+  "roomCode": "AB12CD",
+  "players": [
+    { "id": "host-id", "username": "Host" },
+    { "id": "player-id", "username": "Nova" }
+  ]
+}
+```
+
+- Errors: `404` room unavailable, `500` server error.
+
+#### Resolve Current Session
+
+- `GET /api/local/session`
+- Reads `fabulo_local_session` cookie and resolves active session.
+- Success response (`200`):
+
+```json
+{
+  "roomCode": "AB12CD",
+  "sessionExpiresAt": "2026-06-09T11:00:00.000Z",
+  "player": {
+    "id": "player-id",
+    "username": "Nova",
+    "role": "PLAYER"
+  }
+}
+```
+
+- Errors: `401` missing/expired/invalid session (invalid sessions clear cookie).
 
 ---
 
