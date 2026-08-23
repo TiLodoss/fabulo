@@ -10,7 +10,7 @@ import type { PrismaClient } from "@prisma/client";
 
 describe("local mode service", () => {
   it("creates a room and returns host session data", async () => {
-    const db = createMockDb() as PrismaClient;
+    const db = createMockDb() as unknown as PrismaClient;
 
     const created = await createLocalRoom({ username: "Host One" }, db);
 
@@ -27,7 +27,7 @@ describe("local mode service", () => {
   });
 
   it("rejects duplicate usernames in the same room", async () => {
-    const db = createMockDb() as PrismaClient;
+    const db = createMockDb() as unknown as PrismaClient;
     const created = await createLocalRoom({ username: "Captain" }, db);
 
     await claimLocalUsername({ roomCode: created.roomCode, username: "Nova" }, db);
@@ -41,7 +41,7 @@ describe("local mode service", () => {
   });
 
   it("allows only one success for concurrent duplicate claims", async () => {
-    const db = createMockDb() as PrismaClient;
+    const db = createMockDb() as unknown as PrismaClient;
     const created = await createLocalRoom({ username: "Captain" }, db);
 
     const attempts = await Promise.allSettled([

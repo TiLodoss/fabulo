@@ -30,6 +30,69 @@ type SessionRecord = {
   createdAt: Date;
 };
 
+type ExpiryCondition = { lte: Date };
+
+type RoomCreateArgs = {
+  data: { code: string; status: RoomStatus; expiresAt: Date };
+};
+
+type RoomFindUniqueArgs = {
+  where: { code: string };
+  select?: {
+    id?: boolean;
+    code?: boolean;
+    status?: boolean;
+    expiresAt?: boolean;
+    players?: boolean | Record<string, unknown>;
+  };
+};
+
+type RoomOrCondition = {
+  status?: { not?: RoomStatus };
+  expiresAt?: ExpiryCondition;
+};
+
+type RoomFindManyArgs = {
+  where?: { OR?: RoomOrCondition[] };
+  select?: { id?: boolean };
+};
+
+type RoomUpdateManyArgs = {
+  where?: { status?: RoomStatus; expiresAt?: ExpiryCondition };
+  data: { status: RoomStatus; closedAt: Date | null };
+};
+
+type RoomDeleteManyArgs = {
+  where?: { status?: { not?: RoomStatus }; closedAt?: ExpiryCondition };
+};
+
+type PlayerCreateArgs = {
+  data: { roomId: string; username: string; usernameNormalized: string };
+};
+
+type SessionCreateArgs = {
+  data: {
+    roomId: string;
+    playerId: string;
+    role: SessionRole;
+    tokenId: string;
+    expiresAt: Date;
+  };
+};
+
+type SessionUpdateManyArgs = {
+  where?: {
+    revokedAt?: Date | null;
+    OR?: [{ expiresAt?: ExpiryCondition }, { roomId?: { in?: string[] } }];
+  };
+  data: { revokedAt: Date | null };
+};
+
+type SessionFindUniqueArgs = {
+  where: { tokenId: string };
+  select?: Record<string, unknown>;
+};
+
 function prismaUniqueError(): Error & { code: string } {
   const error = new Error("Unique constraint failed") as Error & { code: string };
   error.code = "P2002";
@@ -57,7 +120,7 @@ export function createMockDb() {
 
   const db = {
     room: {
-      create: async ({ data }: any) => {
+      create: async ({ data }: RoomCreateArgs) => {
         const duplicate = rooms.some((room) => room.code === data.code);
         if (duplicate) {
           throw prismaUniqueError();
@@ -77,7 +140,7 @@ export function createMockDb() {
         rooms.push(room);
         return room;
       },
-      findUnique: async ({ where, select }: any) => {
+      findUnique: async ({ where, select }: RoomFindUniqueArgs) => {
         const room = rooms.find((entry) => entry.code === where.code);
         if (!room) {
           return null;
@@ -112,17 +175,17 @@ export function createMockDb() {
 
         return result;
       },
-      findMany: async ({ where, select }: any) => {
+      findMany: async ({ where, select }: RoomFindManyArgs) => {
         const filtered = rooms.filter((room) => {
           if (!where?.OR) {
             return true;
           }
 
           const hasInactiveStatus = where.OR.some(
-            (condition: any) => condition.status?.not && room.status !== condition.status.not,
+            (condition) => condition.status?.not && room.status !== condition.status.not,
           );
           const hasExpired = where.OR.some(
-            (condition: any) => condition.expiresAt?.lte && room.expiresAt <= condition.expiresAt.lte,
+            (condition) => condition.expiresAt?.lte && room.expiresAt <= condition.expiresAt.lte,
           );
 
           return hasInactiveStatus || hasExpired;
@@ -134,7 +197,7 @@ export function createMockDb() {
 
         return filtered;
       },
-      updateMany: async ({ where, data }: any) => {
+      updateMany: async ({ where, data }: RoomUpdateManyArgs) => {
         let count = 0;
 
         for (const room of rooms) {
@@ -151,7 +214,7 @@ export function createMockDb() {
 
         return { count };
       },
-      deleteMany: async ({ where }: any) => {
+      deleteMany: async ({ where }: RoomDeleteManyArgs) => {
         let count = 0;
 
         for (let index = rooms.length - 1; index >= 0; index -= 1) {
@@ -175,7 +238,7 @@ export function createMockDb() {
       },
     },
     player: {
-      create: async ({ data }: any) => {
+      create: async ({ data }: PlayerCreateArgs) => {
         const duplicate = players.some(
           (player) =>
             player.roomId === data.roomId && player.usernameNormalized === data.usernameNormalized,
@@ -198,7 +261,7 @@ export function createMockDb() {
       },
     },
     localSession: {
-      create: async ({ data }: any) => {
+      create: async ({ data }: SessionCreateArgs) => {
         const duplicate = sessions.some((session) => session.tokenId === data.tokenId);
 
         if (duplicate) {
@@ -219,8 +282,8 @@ export function createMockDb() {
         sessions.push(session);
         return session;
       },
-      updateMany: async ({ where, data }: any) => {
-        const roomIds = new Set(where?.OR?.[1]?.roomId?.in ?? []);
+      updateMany: async ({ where, data }: SessionUpdateManyArgs) => {
+        const roomIds = new Set<string>(where?.OR?.[1]?.roomId?.in ?? []);
         let count = 0;
 
         for (const session of sessions) {
@@ -238,7 +301,7 @@ export function createMockDb() {
 
         return { count };
       },
-      findUnique: async ({ where, select }: any) => {
+      findUnique: async ({ where, select }: SessionFindUniqueArgs) => {
         const session = sessions.find((entry) => entry.tokenId === where.tokenId);
 
         if (!session) {
@@ -275,7 +338,7 @@ export function createMockDb() {
         };
       },
     },
-    $transaction: async (fn: any) => fn(db),
+    $transaction: async <T>(fn: (client: unknown) => T | Promise<T>): Promise<T> => fn(db),
   };
 
   return db;
