@@ -46,6 +46,7 @@ Deliver the multiplayer game session core and joining phase where users enter wi
 ## Dependencies
 
 - Sprint 02 local mode session and game room complete.
+- Sprint 2.1 E2E system integration baseline complete (framework, CI smoke, conventions).
 
 ## Risks and Mitigations
 
@@ -59,7 +60,8 @@ Deliver the multiplayer game session core and joining phase where users enter wi
 
 - API integration tests for create/join/start flows.
 - Concurrency tests for simultaneous joins.
-- E2E lobby tests across multiple browser contexts.
+- Create and run E2E lobby tests across multiple browser contexts.
+- Extend Sprint 2.1 E2E suite with this sprint's join/start coverage and run it in CI.
 
 ## Deliverables
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockDb } from "@/test/local-mode/mock-db";
 import {
-  LocalModeError,
   claimLocalUsername,
   createLocalRoom,
   listLocalRoomPlayers,

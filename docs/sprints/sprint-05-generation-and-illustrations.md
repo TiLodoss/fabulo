@@ -49,6 +49,7 @@ Generate the final collaborative story from winning round pieces and produce AI-
 ## Dependencies
 
 - Sprint 04 writing rounds and voting complete.
+- Sprint 2.1 E2E system integration baseline complete (framework, CI smoke, conventions).
 
 ## Risks and Mitigations
 
@@ -62,7 +63,8 @@ Generate the final collaborative story from winning round pieces and produce AI-
 
 - Unit tests for aggregation and prompt builders.
 - Integration tests with mocked provider adapters.
-- E2E test from game completion to rendered final story.
+- Create and run E2E test from game completion to rendered final story.
+- Extend Sprint 2.1 E2E suite with generation-output rendering coverage and execute in CI.
 
 ## Deliverables
 

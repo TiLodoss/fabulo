@@ -50,6 +50,7 @@ Implement the round loop where players write story pieces over X rounds and vote
 ## Dependencies
 
 - Sprint 03 join and session core complete.
+- Sprint 2.1 E2E system integration baseline complete (framework, CI smoke, conventions).
 
 ## Risks and Mitigations
 
@@ -63,7 +64,8 @@ Implement the round loop where players write story pieces over X rounds and vote
 
 - Unit tests for state machine and tie-break logic.
 - Integration tests for writing and voting constraints.
-- Multi-client E2E for complete multi-round scenario.
+- Create and run multi-client E2E for complete multi-round scenario.
+- Extend Sprint 2.1 E2E suite with writing/voting regressions and execute in CI.
 
 ## Deliverables
 

@@ -68,6 +68,7 @@ giving remote players a persistent, secure identity across multiple game session
 ## Dependencies
 
 - Sprints 01–06 complete and stable in production.
+- Sprint 2.1 E2E system integration baseline complete (framework, CI smoke, conventions).
 - Schema forward-compatibility from Sprint 02 (`Player` → optional `User` FK) verified.
 
 ## Risks and Mitigations
@@ -82,7 +83,8 @@ giving remote players a persistent, secure identity across multiple game session
 
 - Unit tests for auth service methods, token validation, and session lifecycle.
 - Integration tests for register/login/logout flows.
-- E2E test for protected broadcast-game route behavior.
+- Create and run E2E tests for protected broadcast-game route behavior.
+- Add these broadcast scenarios to the Sprint 2.1 E2E suite and execute in CI.
 - Regression tests confirming Local Mode flow is unaffected.
 - Security checks for cookie flags, CSRF protection, and passkey ceremony.
 

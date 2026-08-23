@@ -26,7 +26,7 @@ Harden the platform for release with a single production container image, depend
 - Validate image startup health and graceful shutdown.
 
 2. GitHub Actions Pipelines
-- CI workflow: lint, typecheck, unit tests, integration tests, image build.
+- CI workflow: lint, typecheck, unit tests, integration tests, E2E smoke tests, image build.
 - CD workflow: tag-based or protected-branch deployment.
 - Cache dependencies and Docker layers for speed.
 
@@ -51,6 +51,7 @@ Harden the platform for release with a single production container image, depend
 
 - Sprint 01 foundation complete.
 - Sprint 02 to Sprint 05 features integrated.
+- Sprint 2.1 E2E system integration suite available for CI gating.
 
 ## Risks and Mitigations
 
@@ -63,6 +64,7 @@ Harden the platform for release with a single production container image, depend
 ## Test Plan
 
 - Pipeline simulation on pull request and release branch.
+- Run Sprint 2.1 E2E smoke suite in CI and full E2E suite in release validation.
 - End-to-end smoke tests on deployed target.
 - Recovery drill for rollback procedure.
 

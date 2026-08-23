@@ -15,10 +15,11 @@ This folder contains the implementation sprints for the Fabulo monorepo.
 
 1. Sprint 01 - Foundation and Monorepo
 2. Sprint 02 - Local Mode: Anonymous Session and Game Room
-3. Sprint 03 - Join Phase and Game Session Core
-4. Sprint 04 - Writing Rounds and Voting
-5. Sprint 05 - Generation and AI Illustrations
-6. Sprint 06 - Docker, GitHub CI/CD, and Release
+3. Sprint 2.1 - End-to-End System Integration Testing
+4. Sprint 03 - Join Phase and Game Session Core
+5. Sprint 04 - Writing Rounds and Voting
+6. Sprint 05 - Generation and AI Illustrations
+7. Sprint 06 - Docker, GitHub CI/CD, and Release
 
 ### Phase 2 — Broadcast Mode (future)
 
