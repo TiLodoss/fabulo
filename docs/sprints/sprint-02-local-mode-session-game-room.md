@@ -89,3 +89,126 @@ by picking a username — with no login, no password, and no account required.
 - Ephemeral session and game room foundation for Local Mode.
 - Prisma schema with forward-compatible models.
 - Username claim and reconnect flows working end to end.
+
+## To fix before completion (_remove this section once done_)
+### A) New auth helper module
+
+- **Create** `apps/web/src/lib/local-mode/auth.ts`
+
+Implement:
+
+1. `readLocalModeCookieToken()`  
+   - Source: `next/headers` cookies
+   - Cookie name from `LOCAL_MODE_SESSION_COOKIE` (`cookie.ts`)
+
+2. `requireAuthenticatedLocalSession()`  
+   - Uses `resolveLocalSession(token)` from `service.ts`
+   - Throws typed `LocalModeError`-compatible errors:
+     - `401 LOCAL_SESSION_MISSING`
+     - `401 LOCAL_SESSION_INVALID`
+
+3. `requireRoomScopedSession(expectedRoomCode: string)`  
+   - Calls `requireAuthenticatedLocalSession()`
+   - Compares normalized room codes
+   - Throws `403 ROOM_SCOPE_MISMATCH`
+
+4. `requireHostRole(session)`  
+   - Verifies `session.player.role === "HOST"`
+   - Throws `403 FORBIDDEN_ROLE`
+
+---
+
+### B) Route usage policy (current routes)
+
+Current local API routes:
+
+- `apps/web/src/app/api/local/rooms/route.ts` (`POST`)
+- `apps/web/src/app/api/local/rooms/[code]/claim-username/route.ts` (`POST`)
+- `apps/web/src/app/api/local/rooms/[code]/players/route.ts` (`GET`)
+- `apps/web/src/app/api/local/session/route.ts` (`GET`)
+
+#### Apply now
+
+1. **`GET /api/local/session`** (`.../local/session/route.ts`)
+   - Refactor to use `requireAuthenticatedLocalSession()` for consistency.
+   - Keep current behavior of clearing cookie on invalid/expired session.
+
+2. **Document carve-out in code/docs**
+   - `POST /api/local/rooms` and `POST /api/local/rooms/[code]/claim-username`
+   - Explicitly note: “session bootstrap endpoints; auth not required by design.”
+
+#### Apply as soon as next mutating endpoints land (Sprint 03+)
+
+For every new `POST|PUT|PATCH|DELETE` under `api/local/**`:
+
+- First call `requireRoomScopedSession(routeRoomCode)`
+- Then call `requireHostRole()` if host-only action
+- Pass trusted actor context into service layer
+
+---
+
+### C) Service-layer contract hardening (future-facing, but scoped)
+
+In `apps/web/src/lib/local-mode/service.ts`, for upcoming mutating operations (start game, pause, submit, vote, etc.):
+
+- Require parameters like:
+  - `actorPlayerId`
+  - `actorRole`
+  - `roomCode` (or `roomId`)
+- Validate actor-room and role constraints in service before writes.
+
+This ensures route bypasses can’t mutate state incorrectly.
+
+---
+
+### D) Error contract normalization
+
+Across guarded routes, standardize response payload to:
+
+```json
+{ "error": "<human-readable>", "code": "<MACHINE_CODE>" }
+```
+
+Recommended codes:
+
+- `LOCAL_SESSION_MISSING`
+- `LOCAL_SESSION_INVALID`
+- `ROOM_SCOPE_MISMATCH`
+- `FORBIDDEN_ROLE`
+
+This aligns with existing `LocalModeError` route handling style.
+
+---
+
+### E) Tests to add (specific files)
+
+1. **New test file**  
+   - `apps/web/src/lib/local-mode/auth.test.ts` (unit tests for guard helper)
+   - Cases:
+     - no cookie token
+     - invalid token
+     - valid token
+     - room mismatch
+     - non-host role rejection
+
+2. **Route-level tests** (if route tests exist pattern-wise; otherwise add minimal)
+   - Validate `GET /api/local/session` returns consistent auth errors via helper
+   - Confirm bootstrap routes still unauthenticated:
+     - `POST /api/local/rooms` works without prior cookie
+     - `POST /api/local/rooms/[code]/claim-username` works without prior cookie
+
+3. **Future regression template** (for Sprint 03 routes)
+   - Add shared auth test matrix for every new mutating route:
+     - missing/invalid cookie -> `401`
+     - wrong room -> `403`
+     - wrong role -> `403`
+     - correct auth -> success
+
+---
+
+### F) Documentation updates
+
+- Add short “Auth Guard Rule” section to:
+  - `docs/sprints/sprint-03-join-and-session-core.md` (implementation note)
+- Optional engineering note in repo docs:
+  - “All local mutating routes must use centralized auth guard.”
