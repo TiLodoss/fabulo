@@ -1,30 +1,25 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { clearLocalModeCookie, LOCAL_MODE_SESSION_COOKIE } from "@/lib/local-mode/cookie";
-import { resolveLocalSession } from "@/lib/local-mode/service";
+import { requireAuthenticatedLocalSession } from "@/lib/local-mode/auth";
+import { clearLocalModeCookie } from "@/lib/local-mode/cookie";
+import { errorResponse } from "@/lib/local-mode/http";
+import { LocalModeError } from "@/lib/local-mode/service";
 
 export async function GET() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(LOCAL_MODE_SESSION_COOKIE)?.value;
+  try {
+    const session = await requireAuthenticatedLocalSession();
 
-  if (!token) {
-    return NextResponse.json({ error: "No local session cookie." }, { status: 401 });
-  }
+    return NextResponse.json({
+      roomCode: session.roomCode,
+      sessionExpiresAt: session.expiresAt.toISOString(),
+      player: session.player,
+    });
+  } catch (error) {
+    const response = errorResponse(error);
 
-  const session = await resolveLocalSession(token);
+    if (error instanceof LocalModeError && error.code === "LOCAL_SESSION_INVALID") {
+      clearLocalModeCookie(response);
+    }
 
-  if (!session) {
-    const response = NextResponse.json(
-      { error: "Local session is invalid or expired." },
-      { status: 401 },
-    );
-    clearLocalModeCookie(response);
     return response;
   }
-
-  return NextResponse.json({
-    roomCode: session.roomCode,
-    sessionExpiresAt: session.expiresAt.toISOString(),
-    player: session.player,
-  });
 }

@@ -135,6 +135,10 @@ LOCAL_MODE_SESSION_TTL_MINUTES="180"
 
 # Default: 240
 LOCAL_MODE_ROOM_TTL_MINUTES="240"
+
+# Default: true in production, false otherwise.
+# Set to "false" when production is reached over plain HTTP (see Docker).
+LOCAL_MODE_SECURE_COOKIES="false"
 ```
 
 ---
@@ -167,7 +171,12 @@ The health endpoint is available at [http://localhost:3000/api/health](http://lo
 yarn test
 ```
 
-Tests use Vitest with jsdom and React Testing Library. Test setup lives in `apps/web/src/test/setup.ts`.
+Tests use Vitest. Server tests (`*.test.ts`) run in Node against a real SQLite database; component tests
+(`*.test.tsx`) run in jsdom with React Testing Library.
+
+Each run creates a temporary database, applies the migrations to it, and deletes it afterwards
+(`apps/web/src/test/global-setup.ts`). `DATABASE_URL` is ignored, so tests never touch your development
+database.
 
 ---
 
@@ -175,12 +184,36 @@ Tests use Vitest with jsdom and React Testing Library. Test setup lives in `apps
 
 Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral sessions.
 
+### Sharing a Room
+
+The lobby shows a link (`/?room=AB12CD`) that fills in the room code for whoever opens it. It uses the
+address the host is browsing from, so open the app through the network address (for example
+`http://192.168.1.20:3000`) rather than `localhost` before sharing it.
+
 ### Session Cookie
 
 - Cookie name: `fabulo_local_session`
 - Set on room creation and username claim.
-- Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production.
+- Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` in production unless
+  `LOCAL_MODE_SECURE_COOKIES` is `false`.
 - Expiry: minimum of room TTL and session TTL.
+
+### Errors
+
+Every error response has the same shape:
+
+```json
+{
+  "error": "Username is already taken in this room.",
+  "code": "USERNAME_TAKEN"
+}
+```
+
+`error` is meant for humans; clients should rely on `code`. Any endpoint can answer `500 INTERNAL_ERROR`;
+the cause is only written to the server logs.
+
+Creating a room and claiming a username open a session, so they need no authentication. Every other
+route that changes data must use the guards in `apps/web/src/lib/local-mode/auth.ts`.
 
 ### Endpoints
 
@@ -195,6 +228,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
+- `username` is optional and defaults to `Host`.
 - Success response (`201`):
 
 ```json
@@ -210,7 +244,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `400` invalid input, `503` room code retry limit, `500` server error.
+- Errors: `400 INVALID_BODY`, `400 INVALID_USERNAME`, `503 ROOM_CODE_RETRY_LIMIT`.
 
 #### Claim Username
 
@@ -238,7 +272,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `400` invalid body/username, `404` room unavailable, `409` username taken, `500` server error.
+- Errors: `400 INVALID_BODY`, `400 INVALID_USERNAME`, `404 ROOM_NOT_FOUND`, `409 USERNAME_TAKEN`.
 
 #### List Players
 
@@ -255,7 +289,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `404` room unavailable, `500` server error.
+- Errors: `404 ROOM_NOT_FOUND`.
 
 #### Resolve Current Session
 
@@ -275,7 +309,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `401` missing/expired/invalid session (invalid sessions clear cookie).
+- Errors: `401 LOCAL_SESSION_MISSING`, `401 LOCAL_SESSION_INVALID` (invalid or expired; clears the cookie).
 
 ---
 
@@ -295,21 +329,25 @@ docker run -p 3000:3000 \
   fabulo
 ```
 
+Session cookies are `Secure` by default, so browsers only keep them over HTTPS. If players reach the
+container over plain HTTP on your local network (for example `http://192.168.1.20:3000`), add
+`-e LOCAL_MODE_SECURE_COOKIES="false"`. Keep the default when the app is served over HTTPS.
+
 ---
 
 ## Roadmap
 
 Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints/) for full details.
 
-| Sprint | Title                             | Status         |
-| ------ | --------------------------------- | -------------- |
-| 01     | Foundation and Monorepo           | ✅ Done        |
-| 02     | Anonymous Session and Game Room   | 🚧 In progress |
-| 03     | Join Phase and Game Session Core  | 🔲 Planned     |
-| 04     | Writing Rounds and Voting         | 🔲 Planned     |
-| 05     | Generation and AI Illustrations   | 🔲 Planned     |
-| 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned     |
-| 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future      |
+| Sprint | Title                             | Status     |
+| ------ | --------------------------------- | ---------- |
+| 01     | Foundation and Monorepo           | ✅ Done    |
+| 02     | Anonymous Session and Game Room   | ✅ Done    |
+| 03     | Join Phase and Game Session Core  | 🔲 Planned |
+| 04     | Writing Rounds and Voting         | 🔲 Planned |
+| 05     | Generation and AI Illustrations   | 🔲 Planned |
+| 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |
+| 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future  |
 
 ---
 

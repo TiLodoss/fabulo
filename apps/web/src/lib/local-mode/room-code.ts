@@ -11,3 +11,7 @@ export function generateRoomCode(length = 6): string {
 
   return value;
 }
+
+export function normalizeRoomCode(value: string): string {
+  return value.trim().toUpperCase();
+}

@@ -15,12 +15,16 @@ function readPositiveInt(name: string, fallback: number): number {
   return parsed;
 }
 
-const env = process.env["NODE_ENV"] ?? "development";
+function readBoolean(name: string, fallback: boolean): boolean {
+  const raw = process.env[name];
+  return raw === "true" || raw === "false" ? raw === "true" : fallback;
+}
 
 export const localModeConfig = {
   sessionTtlMinutes: readPositiveInt("LOCAL_MODE_SESSION_TTL_MINUTES", DEFAULT_SESSION_TTL_MINUTES),
   roomTtlMinutes: readPositiveInt("LOCAL_MODE_ROOM_TTL_MINUTES", DEFAULT_ROOM_TTL_MINUTES),
-  secureCookies: env === "production",
+  // Browsers drop Secure cookies received over plain HTTP, except on localhost.
+  secureCookies: readBoolean("LOCAL_MODE_SECURE_COOKIES", process.env["NODE_ENV"] === "production"),
 };
 
 // Read on use rather than at import: `next build` imports every route without runtime secrets.
