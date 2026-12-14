@@ -106,6 +106,9 @@ yarn install
 ### Database Setup
 
 ```bash
+# Configure the database path for the Prisma CLI
+cp packages/db/.env.example packages/db/.env
+
 # Generate the Prisma client
 yarn db:generate
 
@@ -116,19 +119,12 @@ yarn db:migrate:dev
 yarn db:seed
 ```
 
-Set `DATABASE_URL` in `apps/web/.env.local`:
+The web app uses the same database by default, so no extra configuration is needed. To use another
+one, set `DATABASE_URL` in both `packages/db/.env` (Prisma CLI) and `apps/web/.env.local` (Next.js).
+Relative paths are resolved from `packages/db/prisma/` in both cases; prefer an absolute path
+(`file:/absolute/path/fabulo.db`) outside of development.
 
-```env
-DATABASE_URL="file:../../data/dev.db"
-```
-
-For Prisma CLI commands run from `packages/db`, set `DATABASE_URL` in `packages/db/.env`:
-
-```env
-DATABASE_URL="file:./data/fabulo-dev.db"
-```
-
-Local Mode session settings (optional, defaults shown):
+Local Mode session settings, in `apps/web/.env.local` (optional, defaults shown):
 
 ```env
 # Required in production. Optional in development.
@@ -155,7 +151,7 @@ yarn typecheck
 # Lint the entire monorepo
 yarn lint
 
-# Format source files
+# Format source files (checked in CI)
 yarn format
 ```
 
@@ -294,6 +290,7 @@ docker build -t fabulo .
 # Run the container
 docker run -p 3000:3000 \
   -e DATABASE_URL="file:/data/fabulo.db" \
+  -e LOCAL_MODE_TOKEN_SECRET="replace-with-long-random-secret" \
   -v fabulo-data:/data \
   fabulo
 ```
