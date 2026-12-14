@@ -63,6 +63,7 @@ describe("local mode service", () => {
     const echoes = listed.players.filter((player) => player.username === "Echo");
     expect(echoes).toHaveLength(1);
   });
+
   it("accepts many players joining at the same time", async () => {
     const created = await createLocalRoom({ username: "Captain" });
 
@@ -75,6 +76,7 @@ describe("local mode service", () => {
     const listed = await listLocalRoomPlayers(created.roomCode);
     expect(listed.players).toHaveLength(21);
   });
+
   it("does not list the players of an expired room", async () => {
     const created = await createLocalRoom({ username: "Captain" });
     await expireRoom(created.roomCode);

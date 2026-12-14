@@ -339,15 +339,15 @@ container over plain HTTP on your local network (for example `http://192.168.1.2
 
 Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints/) for full details.
 
-| Sprint | Title                             | Status         |
-| ------ | --------------------------------- | -------------- |
-| 01     | Foundation and Monorepo           | ✅ Done        |
-| 02     | Anonymous Session and Game Room   | 🚧 In progress |
-| 03     | Join Phase and Game Session Core  | 🔲 Planned     |
-| 04     | Writing Rounds and Voting         | 🔲 Planned     |
-| 05     | Generation and AI Illustrations   | 🔲 Planned     |
-| 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned     |
-| 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future      |
+| Sprint | Title                             | Status     |
+| ------ | --------------------------------- | ---------- |
+| 01     | Foundation and Monorepo           | ✅ Done    |
+| 02     | Anonymous Session and Game Room   | ✅ Done    |
+| 03     | Join Phase and Game Session Core  | 🔲 Planned |
+| 04     | Writing Rounds and Voting         | 🔲 Planned |
+| 05     | Generation and AI Illustrations   | 🔲 Planned |
+| 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |
+| 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future  |
 
 ---
 
