@@ -119,11 +119,14 @@ export function LocalModeClient() {
 
     const normalizedCode = joinRoomCode.trim().toUpperCase();
 
-    const response = await fetch(`/api/local/rooms/${encodeURIComponent(normalizedCode)}/claim-username`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: joinUsername }),
-    });
+    const response = await fetch(
+      `/api/local/rooms/${encodeURIComponent(normalizedCode)}/claim-username`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: joinUsername }),
+      },
+    );
 
     if (!response.ok) {
       setError(await parseError(response));
@@ -171,7 +174,9 @@ export function LocalModeClient() {
       <section style={styles.heroCard}>
         <p style={styles.eyebrow}>Fabulo • Sprint 02</p>
         <h1 style={styles.title}>Local Mode Lobby</h1>
-        <p style={styles.subtitle}>Create a room or join with just a username. No account required.</p>
+        <p style={styles.subtitle}>
+          Create a room or join with just a username. No account required.
+        </p>
         <p style={styles.session}>{isLoadingSession ? "Checking session..." : sessionTitle}</p>
       </section>
 
@@ -230,7 +235,9 @@ export function LocalModeClient() {
         <section style={styles.lobbyCard}>
           <div style={styles.lobbyHeader}>
             <h2 style={styles.cardTitle}>Lobby {session.roomCode}</h2>
-            <p style={styles.caption}>Session expires at {new Date(session.sessionExpiresAt).toLocaleTimeString()}</p>
+            <p style={styles.caption}>
+              Session expires at {new Date(session.sessionExpiresAt).toLocaleTimeString()}
+            </p>
           </div>
           <ul style={styles.playerList}>
             {players.map((player) => (
