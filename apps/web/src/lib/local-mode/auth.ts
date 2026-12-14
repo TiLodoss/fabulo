@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import type { LocalActor } from "./lobby";
 import { LOCAL_MODE_SESSION_COOKIE } from "./cookie";
 import { normalizeRoomCode } from "./room-code";
 import { LocalModeError, resolveLocalSession } from "./service";
@@ -26,6 +27,15 @@ export async function requireAuthenticatedLocalSession(): Promise<AuthenticatedL
   }
 
   return session;
+}
+
+/** The trusted actor to pass to the service functions. */
+export function toActor(session: AuthenticatedLocalSession): LocalActor {
+  return {
+    actorPlayerId: session.player.id,
+    actorRole: session.player.role,
+    roomCode: session.roomCode,
+  };
 }
 
 export async function requireRoomScopedSession(

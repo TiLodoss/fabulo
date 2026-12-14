@@ -1,10 +1,18 @@
-import { prisma } from "@fabulo/db";
+import { prisma, type RoomStatus } from "@fabulo/db";
+import { removeStalePlayers } from "./presence";
 import { generateRoomCode, normalizeRoomCode } from "./room-code";
 import { localModeConfig } from "./config";
 import { issueLocalModeToken, verifyLocalModeToken } from "./token";
 import { isValidUsername, normalizeUsername, sanitizeUsername } from "./usernames";
 
 type DbClient = typeof prisma;
+
+// A room is alive from its lobby (OPEN) until the end of its game (IN_PROGRESS).
+const ALIVE_STATUSES: RoomStatus[] = ["OPEN", "IN_PROGRESS"];
+
+export function isRoomAlive(room: { status: RoomStatus; expiresAt: Date }): boolean {
+  return ALIVE_STATUSES.includes(room.status) && room.expiresAt > new Date();
+}
 
 function addMinutes(value: Date, minutes: number): Date {
   return new Date(value.getTime() + minutes * 60 * 1000);
@@ -35,7 +43,7 @@ export async function cleanupExpiredLocalModeData(db: DbClient = prisma): Promis
   await db.$transaction(async (tx) => {
     await tx.room.updateMany({
       where: {
-        status: "OPEN",
+        status: { in: ALIVE_STATUSES },
         expiresAt: { lte: now },
       },
       data: {
@@ -46,7 +54,7 @@ export async function cleanupExpiredLocalModeData(db: DbClient = prisma): Promis
 
     const inactiveRooms = await tx.room.findMany({
       where: {
-        OR: [{ status: { not: "OPEN" } }, { expiresAt: { lte: now } }],
+        OR: [{ status: { notIn: ALIVE_STATUSES } }, { expiresAt: { lte: now } }],
       },
       select: { id: true },
     });
@@ -65,7 +73,7 @@ export async function cleanupExpiredLocalModeData(db: DbClient = prisma): Promis
 
     await tx.room.deleteMany({
       where: {
-        status: { not: "OPEN" },
+        status: { notIn: ALIVE_STATUSES },
         closedAt: { lte: staleCutoff },
       },
     });
@@ -202,23 +210,31 @@ export async function claimLocalUsername(
 
   await cleanupExpiredLocalModeData(db);
 
-  const now = new Date();
-
-  const room = await db.room.findUnique({
-    where: { code: roomCode },
-    select: { id: true, code: true, status: true, expiresAt: true },
-  });
-
-  if (!room || room.status !== "OPEN" || room.expiresAt <= now) {
-    throw new LocalModeError("Room is unavailable.", 404, "ROOM_NOT_FOUND");
-  }
-
-  const maxSessionExpiration = addMinutes(now, localModeConfig.sessionTtlMinutes);
-  const sessionExpiresAt =
-    room.expiresAt < maxSessionExpiration ? room.expiresAt : maxSessionExpiration;
-
   try {
+    // The room is checked in the same transaction as the insert, so nobody can slip into a game
+    // that is being started.
     const result = await db.$transaction(async (tx) => {
+      const now = new Date();
+
+      const room = await tx.room.findUnique({
+        where: { code: roomCode },
+        select: { id: true, code: true, status: true, expiresAt: true },
+      });
+
+      if (!room || !isRoomAlive(room)) {
+        throw new LocalModeError("Room is unavailable.", 404, "ROOM_NOT_FOUND");
+      }
+
+      if (room.status !== "OPEN") {
+        throw new LocalModeError("The game has already started.", 409, "GAME_ALREADY_STARTED");
+      }
+
+      await removeStalePlayers(tx, room.id, now);
+
+      const maxSessionExpiration = addMinutes(now, localModeConfig.sessionTtlMinutes);
+      const sessionExpiresAt =
+        room.expiresAt < maxSessionExpiration ? room.expiresAt : maxSessionExpiration;
+
       const player = await tx.player.create({
         data: {
           roomId: room.id,
@@ -245,15 +261,17 @@ export async function claimLocalUsername(
       });
 
       return {
+        room,
         player,
+        sessionExpiresAt,
         token: issued.token,
       };
     });
 
     return {
-      roomCode: room.code,
-      roomExpiresAt: room.expiresAt,
-      sessionExpiresAt,
+      roomCode: result.room.code,
+      roomExpiresAt: result.room.expiresAt,
+      sessionExpiresAt: result.sessionExpiresAt,
       token: result.token,
       player: {
         id: result.player.id,
@@ -268,40 +286,6 @@ export async function claimLocalUsername(
 
     throw error;
   }
-}
-
-export async function listLocalRoomPlayers(
-  roomCodeInput: string,
-  db: DbClient = prisma,
-): Promise<{
-  roomCode: string;
-  players: Array<{ id: string; username: string }>;
-}> {
-  const roomCode = normalizeRoomCode(roomCodeInput);
-  const now = new Date();
-
-  const room = await db.room.findUnique({
-    where: { code: roomCode },
-    select: {
-      id: true,
-      code: true,
-      status: true,
-      expiresAt: true,
-      players: {
-        select: { id: true, username: true },
-        orderBy: { createdAt: "asc" },
-      },
-    },
-  });
-
-  if (!room || room.status !== "OPEN" || room.expiresAt <= now) {
-    throw new LocalModeError("Room is unavailable.", 404, "ROOM_NOT_FOUND");
-  }
-
-  return {
-    roomCode: room.code,
-    players: room.players,
-  };
 }
 
 export async function resolveLocalSession(
@@ -355,8 +339,7 @@ export async function resolveLocalSession(
     session.role !== claims.role ||
     session.expiresAt <= now ||
     session.revokedAt !== null ||
-    session.room.status !== "OPEN" ||
-    session.room.expiresAt <= now
+    !isRoomAlive(session.room)
   ) {
     return null;
   }

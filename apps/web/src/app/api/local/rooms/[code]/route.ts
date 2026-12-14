@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { requireRoomScopedSession, toActor } from "@/lib/local-mode/auth";
 import { errorResponse } from "@/lib/local-mode/http";
-import { listLocalRoomPlayers } from "@/lib/local-mode/service";
+import { getRoomState } from "@/lib/local-mode/lobby";
 
 type RouteContext = {
   params: Promise<{ code: string }>;
@@ -9,7 +10,9 @@ type RouteContext = {
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { code } = await context.params;
-    return NextResponse.json(await listLocalRoomPlayers(code));
+    const session = await requireRoomScopedSession(code);
+
+    return NextResponse.json(await getRoomState(toActor(session)));
   } catch (error) {
     return errorResponse(error);
   }

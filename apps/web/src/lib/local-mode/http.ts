@@ -18,19 +18,33 @@ export function errorResponse(error: unknown): NextResponse {
   );
 }
 
-/** Reads `username` from a JSON object body. Returns undefined when it is absent. */
-export async function readUsername(request: Request): Promise<string | undefined> {
+async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   const body: unknown = await request.json().catch(() => null);
 
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new LocalModeError("Request body must be a JSON object.", 400, "INVALID_BODY");
   }
 
-  const username = "username" in body ? body.username : undefined;
+  return body as Record<string, unknown>;
+}
+
+/** Reads `username` from a JSON object body. Returns undefined when it is absent. */
+export async function readUsername(request: Request): Promise<string | undefined> {
+  const { username } = await readJsonObject(request);
 
   if (username !== undefined && typeof username !== "string") {
     throw new LocalModeError("Username must be a string.", 400, "INVALID_USERNAME");
   }
 
   return username;
+}
+
+export async function readReady(request: Request): Promise<boolean> {
+  const { ready } = await readJsonObject(request);
+
+  if (typeof ready !== "boolean") {
+    throw new LocalModeError("`ready` must be true or false.", 400, "INVALID_BODY");
+  }
+
+  return ready;
 }

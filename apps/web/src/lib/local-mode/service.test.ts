@@ -4,9 +4,12 @@ import {
   claimLocalUsername,
   cleanupExpiredLocalModeData,
   createLocalRoom,
-  listLocalRoomPlayers,
   resolveLocalSession,
 } from "./service";
+
+function listPlayers(code: string) {
+  return prisma.player.findMany({ where: { room: { code } } });
+}
 
 async function expireRoom(code: string): Promise<void> {
   await prisma.room.update({ where: { code }, data: { expiresAt: new Date(Date.now() - 1_000) } });
@@ -19,9 +22,9 @@ describe("local mode service", () => {
     expect(created.roomCode).toHaveLength(6);
     expect(created.player.role).toBe("HOST");
 
-    const listed = await listLocalRoomPlayers(created.roomCode);
-    expect(listed.players).toHaveLength(1);
-    expect(listed.players[0]?.username).toBe("Host One");
+    const listed = await listPlayers(created.roomCode);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.username).toBe("Host One");
 
     const restored = await resolveLocalSession(created.token);
     expect(restored?.player.username).toBe("Host One");
@@ -59,8 +62,8 @@ describe("local mode service", () => {
       expect(failure.reason).toMatchObject({ code: "USERNAME_TAKEN", status: 409 });
     }
 
-    const listed = await listLocalRoomPlayers(created.roomCode);
-    const echoes = listed.players.filter((player) => player.username === "Echo");
+    const listed = await listPlayers(created.roomCode);
+    const echoes = listed.filter((player) => player.username === "Echo");
     expect(echoes).toHaveLength(1);
   });
 
@@ -73,18 +76,8 @@ describe("local mode service", () => {
       ),
     );
 
-    const listed = await listLocalRoomPlayers(created.roomCode);
-    expect(listed.players).toHaveLength(21);
-  });
-
-  it("does not list the players of an expired room", async () => {
-    const created = await createLocalRoom({ username: "Captain" });
-    await expireRoom(created.roomCode);
-
-    await expect(listLocalRoomPlayers(created.roomCode)).rejects.toMatchObject({
-      code: "ROOM_NOT_FOUND",
-      status: 404,
-    });
+    const listed = await listPlayers(created.roomCode);
+    expect(listed).toHaveLength(21);
   });
 
   it("revokes expired rooms and sessions on cleanup", async () => {

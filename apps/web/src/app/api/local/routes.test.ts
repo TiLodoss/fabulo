@@ -2,14 +2,13 @@ import { prisma } from "@fabulo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCAL_MODE_SESSION_COOKIE } from "@/lib/local-mode/cookie";
 import { logger } from "@/lib/logger";
+import { expectError } from "@/test/local-mode/auth-matrix";
+import { signIn, signOut } from "@/test/local-mode/next-headers";
 import { POST as claimUsername } from "./rooms/[code]/claim-username/route";
-import { GET as listPlayers } from "./rooms/[code]/players/route";
 import { POST as createRoom } from "./rooms/route";
 import { GET as getSession } from "./session/route";
 
-const cookieJar = new Map<string, { value: string }>();
-
-vi.mock("next/headers", () => ({ cookies: async () => cookieJar }));
+vi.mock("next/headers", () => import("@/test/local-mode/next-headers"));
 
 function post(body: string): Request {
   return new Request("http://localhost/api/local", { method: "POST", body });
@@ -27,18 +26,13 @@ function claim(code: string, body: unknown) {
   return claimUsername(post(JSON.stringify(body)), roomContext(code));
 }
 
-async function expectError(response: Response, status: number, code: string): Promise<void> {
-  expect(response.status).toBe(status);
-  expect(await response.json()).toEqual({ error: expect.any(String), code });
-}
-
 describe("local routes", () => {
   beforeEach(() => {
-    cookieJar.clear();
+    signOut();
     vi.restoreAllMocks();
   });
 
-  it("creates, joins and lists a room without a prior cookie", async () => {
+  it("creates and joins a room without a prior cookie", async () => {
     const created = await create();
     expect(created.status).toBe(201);
     expect(created.cookies.get(LOCAL_MODE_SESSION_COOKIE)).toMatchObject({
@@ -53,15 +47,6 @@ describe("local routes", () => {
     expect(claimed.cookies.get(LOCAL_MODE_SESSION_COOKIE)?.value).toBeTruthy();
     const { player: guest } = await claimed.json();
     expect(guest).toMatchObject({ username: "Nova", role: "PLAYER" });
-
-    const listed = await listPlayers(post(""), roomContext(roomCode));
-    expect(await listed.json()).toEqual({
-      roomCode,
-      players: [
-        { id: host.id, username: "Captain" },
-        { id: guest.id, username: "Nova" },
-      ],
-    });
   });
 
   it("names the host by default", async () => {
@@ -79,7 +64,6 @@ describe("local routes", () => {
 
   it("rejects an unknown room", async () => {
     await expectError(await claim("NOROOM", { username: "Nova" }), 404, "ROOM_NOT_FOUND");
-    await expectError(await listPlayers(post(""), roomContext("NOROOM")), 404, "ROOM_NOT_FOUND");
   });
 
   it.each(["{oops", "", "null", "[]", '"Nova"', "123"])("rejects the body %j", async (body) => {
@@ -99,7 +83,7 @@ describe("local routes", () => {
   it("restores the session from the cookie", async () => {
     const created = await create();
     const { roomCode, sessionExpiresAt, player } = await created.json();
-    cookieJar.set(LOCAL_MODE_SESSION_COOKIE, created.cookies.get(LOCAL_MODE_SESSION_COOKIE)!);
+    signIn(created.cookies.get(LOCAL_MODE_SESSION_COOKIE)!.value);
 
     const response = await getSession();
 
@@ -115,7 +99,7 @@ describe("local routes", () => {
   });
 
   it("reports an invalid session and clears its cookie", async () => {
-    cookieJar.set(LOCAL_MODE_SESSION_COOKIE, { value: "not.a.token" });
+    signIn("not.a.token");
 
     const response = await getSession();
 
@@ -128,9 +112,10 @@ describe("local routes", () => {
 
   it("logs unexpected errors without exposing them", async () => {
     const log = vi.spyOn(logger, "error").mockImplementation(() => {});
-    vi.spyOn(prisma.room, "findUnique").mockRejectedValue(new Error("disk failure"));
+    vi.spyOn(prisma.localSession, "findUnique").mockRejectedValue(new Error("disk failure"));
+    signIn((await create()).cookies.get(LOCAL_MODE_SESSION_COOKIE)!.value);
 
-    const response = await listPlayers(post(""), roomContext("NOROOM"));
+    const response = await getSession();
 
     expect((await response.clone().json()).error).not.toContain("disk failure");
     await expectError(response, 500, "INTERNAL_ERROR");
