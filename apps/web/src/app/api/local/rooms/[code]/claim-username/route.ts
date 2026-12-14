@@ -1,35 +1,23 @@
 import { NextResponse } from "next/server";
-import { LocalModeError, claimLocalUsername } from "@/lib/local-mode/service";
 import { setLocalModeCookie } from "@/lib/local-mode/cookie";
-
-type ClaimUsernameBody = {
-  username?: string;
-};
+import { errorResponse, readUsername } from "@/lib/local-mode/http";
+import { LocalModeError, claimLocalUsername } from "@/lib/local-mode/service";
 
 type RouteContext = {
   params: Promise<{ code: string }>;
 };
 
+// Session bootstrap endpoint; auth not required by design.
 export async function POST(request: Request, context: RouteContext) {
-  const { code } = await context.params;
-
-  let body: ClaimUsernameBody;
-
   try {
-    body = (await request.json()) as ClaimUsernameBody;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
+    const { code } = await context.params;
+    const username = await readUsername(request);
 
-  if (!body.username) {
-    return NextResponse.json({ error: "Username is required." }, { status: 400 });
-  }
+    if (!username) {
+      throw new LocalModeError("Username is required.", 400, "INVALID_USERNAME");
+    }
 
-  try {
-    const result = await claimLocalUsername({
-      roomCode: code,
-      username: body.username,
-    });
+    const result = await claimLocalUsername({ roomCode: code, username });
 
     const response = NextResponse.json(
       {
@@ -44,13 +32,6 @@ export async function POST(request: Request, context: RouteContext) {
     setLocalModeCookie(response, result.token, result.sessionExpiresAt);
     return response;
   } catch (error) {
-    if (error instanceof LocalModeError) {
-      return NextResponse.json(
-        { error: error.message, code: error.code },
-        { status: error.status },
-      );
-    }
-
-    return NextResponse.json({ error: "Failed to claim username." }, { status: 500 });
+    return errorResponse(error);
   }
 }

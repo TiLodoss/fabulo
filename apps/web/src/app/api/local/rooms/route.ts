@@ -1,24 +1,14 @@
 import { NextResponse } from "next/server";
-import { LocalModeError, createLocalRoom } from "@/lib/local-mode/service";
 import { setLocalModeCookie } from "@/lib/local-mode/cookie";
+import { errorResponse, readUsername } from "@/lib/local-mode/http";
+import { createLocalRoom } from "@/lib/local-mode/service";
 
-type CreateRoomBody = {
-  username?: string;
-};
-
+// Session bootstrap endpoint; auth not required by design.
 export async function POST(request: Request) {
-  let body: CreateRoomBody;
-
   try {
-    body = (await request.json()) as CreateRoomBody;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-
-  const username = body.username ?? "Host";
-
-  try {
+    const username = (await readUsername(request)) ?? "Host";
     const result = await createLocalRoom({ username });
+
     const response = NextResponse.json(
       {
         roomCode: result.roomCode,
@@ -32,13 +22,6 @@ export async function POST(request: Request) {
     setLocalModeCookie(response, result.token, result.sessionExpiresAt);
     return response;
   } catch (error) {
-    if (error instanceof LocalModeError) {
-      return NextResponse.json(
-        { error: error.message, code: error.code },
-        { status: error.status },
-      );
-    }
-
-    return NextResponse.json({ error: "Failed to create room." }, { status: 500 });
+    return errorResponse(error);
   }
 }

@@ -187,6 +187,23 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 - Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production.
 - Expiry: minimum of room TTL and session TTL.
 
+### Errors
+
+Every error response has the same shape:
+
+```json
+{
+  "error": "Username is already taken in this room.",
+  "code": "USERNAME_TAKEN"
+}
+```
+
+`error` is meant for humans; clients should rely on `code`. Any endpoint can answer `500 INTERNAL_ERROR`;
+the cause is only written to the server logs.
+
+Creating a room and claiming a username open a session, so they need no authentication. Every other
+route that changes data must use the guards in `apps/web/src/lib/local-mode/auth.ts`.
+
 ### Endpoints
 
 #### Create Room
@@ -200,6 +217,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
+- `username` is optional and defaults to `Host`.
 - Success response (`201`):
 
 ```json
@@ -215,7 +233,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `400` invalid input, `503` room code retry limit, `500` server error.
+- Errors: `400 INVALID_BODY`, `400 INVALID_USERNAME`, `503 ROOM_CODE_RETRY_LIMIT`.
 
 #### Claim Username
 
@@ -243,7 +261,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `400` invalid body/username, `404` room unavailable, `409` username taken, `500` server error.
+- Errors: `400 INVALID_BODY`, `400 INVALID_USERNAME`, `404 ROOM_NOT_FOUND`, `409 USERNAME_TAKEN`.
 
 #### List Players
 
@@ -260,7 +278,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `404` room unavailable, `500` server error.
+- Errors: `404 ROOM_NOT_FOUND`.
 
 #### Resolve Current Session
 
@@ -280,7 +298,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 }
 ```
 
-- Errors: `401` missing/expired/invalid session (invalid sessions clear cookie).
+- Errors: `401 LOCAL_SESSION_MISSING`, `401 LOCAL_SESSION_INVALID` (invalid or expired; clears the cookie).
 
 ---
 
