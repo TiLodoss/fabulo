@@ -1,5 +1,6 @@
 import { prisma } from "@fabulo/db";
-import { isOnline, isStale, needsHeartbeat } from "./presence";
+import { logger } from "@/lib/logger";
+import { isOnline, isStale, needsHeartbeat, removeStalePlayers } from "./presence";
 import { LocalModeError, isRoomAlive } from "./service";
 import type { LocalModeRole } from "./token";
 
@@ -83,6 +84,12 @@ async function loadActorRoom(db: Pick<typeof prisma, "room">, actor: LocalActor)
   return { id: room.id, code: room.code, status: room.status, players, actorPlayer };
 }
 
+function assertHost(actor: LocalActor): void {
+  if (actor.actorRole !== "HOST") {
+    throw new LocalModeError("Only the host can do this.", 403, "FORBIDDEN_ROLE");
+  }
+}
+
 function gameAlreadyStarted(): LocalModeError {
   return new LocalModeError("The game has already started.", 409, "GAME_ALREADY_STARTED");
 }
@@ -125,5 +132,81 @@ export async function setPlayerReady(actor: LocalActor, ready: boolean): Promise
     }
 
     await tx.player.update({ where: { id: actor.actorPlayerId }, data: { isReady: ready } });
+  });
+}
+
+export async function startGame(actor: LocalActor): Promise<void> {
+  assertHost(actor);
+
+  await prisma.$transaction(async (tx) => {
+    const room = await loadActorRoom(tx, actor);
+    const now = new Date();
+
+    // Conditional write: of several simultaneous starts, only one finds the room still open.
+    const { count } = await tx.room.updateMany({
+      where: { id: room.id, status: "OPEN" },
+      data: { status: "IN_PROGRESS", startedAt: now },
+    });
+
+    if (count === 0) {
+      throw gameAlreadyStarted();
+    }
+
+    // Throwing rolls the status back.
+    const blocker = getStartBlocker(room.players, now);
+
+    if (blocker === "NOT_ENOUGH_PLAYERS") {
+      throw new LocalModeError(`At least ${MIN_PLAYERS} players are needed.`, 409, blocker);
+    }
+
+    if (blocker === "PLAYERS_NOT_READY") {
+      throw new LocalModeError("Some players are not ready.", 409, blocker);
+    }
+
+    await removeStalePlayers(tx, room.id, now);
+  });
+
+  logger.info("Room started", { roomCode: actor.roomCode, actorPlayerId: actor.actorPlayerId });
+}
+
+export async function closeRoom(actor: LocalActor): Promise<void> {
+  assertHost(actor);
+
+  await prisma.$transaction(async (tx) => {
+    const room = await loadActorRoom(tx, actor);
+    const now = new Date();
+
+    await tx.room.update({ where: { id: room.id }, data: { status: "CLOSED", closedAt: now } });
+    await tx.localSession.updateMany({
+      where: { roomId: room.id, revokedAt: null },
+      data: { revokedAt: now },
+    });
+  });
+
+  logger.info("Room closed", { roomCode: actor.roomCode, actorPlayerId: actor.actorPlayerId });
+}
+
+export async function leaveRoom(actor: LocalActor): Promise<void> {
+  if (actor.actorRole === "HOST") {
+    throw new LocalModeError(
+      "The host cannot leave. Close the room instead.",
+      409,
+      "HOST_CANNOT_LEAVE",
+    );
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const room = await loadActorRoom(tx, actor);
+
+    if (room.status === "OPEN") {
+      await tx.player.delete({ where: { id: actor.actorPlayerId } });
+      return;
+    }
+
+    // Once the game has started the player is kept: their contributions belong to the story.
+    await tx.localSession.updateMany({
+      where: { playerId: actor.actorPlayerId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   });
 }
