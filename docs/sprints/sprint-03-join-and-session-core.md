@@ -36,6 +36,26 @@ Deliver the multiplayer game session core and joining phase where users enter wi
 - Build join form and lobby screen.
 - Add host controls and player readiness indicators.
 
+## Auth Guard Rule
+
+Every new `POST`, `PUT`, `PATCH` or `DELETE` route under `api/local/**` must use the guards in
+`apps/web/src/lib/local-mode/auth.ts`:
+
+1. Call `requireRoomScopedSession(routeRoomCode)` first.
+2. Then call `requireHostRole(session)` if the action is reserved to the host.
+3. Pass the trusted actor to the service: `actorPlayerId`, `actorRole` and `roomCode` come from the
+   session, never from the request body.
+4. Catch errors with `errorResponse` (`lib/local-mode/http.ts`) to answer `{ error, code }`.
+
+Service functions that change data must require these actor parameters and check that the actor belongs
+to the room and has the required role before writing, so that a route mistake cannot corrupt a game.
+
+Only the session bootstrap routes (create room, claim username) are exempt, by design.
+
+Each new mutating route must be tested with: missing or invalid cookie (`401`), session of another room
+(`403`), wrong role (`403`) and correct session (success). Extract a shared test helper with the first
+such route.
+
 ## Acceptance Criteria
 
 - User can enter a username and join an active game.
