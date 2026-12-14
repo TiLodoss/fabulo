@@ -12,6 +12,8 @@
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
+    "test:e2e": "yarn build && yarn workspace @fabulo/web test:e2e",
+    "test:e2e:smoke": "yarn test:e2e --grep @smoke",
     "db:generate": "yarn workspace @fabulo/db db:generate",
     "db:migrate": "yarn workspace @fabulo/db db:migrate",
     "db:migrate:dev": "yarn workspace @fabulo/db db:migrate:dev",
