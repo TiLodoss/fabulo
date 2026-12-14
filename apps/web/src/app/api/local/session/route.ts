@@ -14,7 +14,10 @@ export async function GET() {
   const session = await resolveLocalSession(token);
 
   if (!session) {
-    const response = NextResponse.json({ error: "Local session is invalid or expired." }, { status: 401 });
+    const response = NextResponse.json(
+      { error: "Local session is invalid or expired." },
+      { status: 401 },
+    );
     clearLocalModeCookie(response);
     return response;
   }

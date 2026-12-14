@@ -89,7 +89,11 @@ export async function createLocalRoom(
   const username = sanitizeUsername(input.username);
 
   if (!isValidUsername(username)) {
-    throw new LocalModeError("Username must be between 2 and 24 characters.", 400, "INVALID_USERNAME");
+    throw new LocalModeError(
+      "Username must be between 2 and 24 characters.",
+      400,
+      "INVALID_USERNAME",
+    );
   }
 
   await cleanupExpiredLocalModeData(db);
@@ -99,7 +103,8 @@ export async function createLocalRoom(
     const roomCode = generateRoomCode();
     const roomExpiresAt = addMinutes(now, localModeConfig.roomTtlMinutes);
     const maxSessionExpiration = addMinutes(now, localModeConfig.sessionTtlMinutes);
-    const sessionExpiresAt = roomExpiresAt < maxSessionExpiration ? roomExpiresAt : maxSessionExpiration;
+    const sessionExpiresAt =
+      roomExpiresAt < maxSessionExpiration ? roomExpiresAt : maxSessionExpiration;
 
     try {
       const result = await db.$transaction(async (tx) => {
@@ -163,7 +168,11 @@ export async function createLocalRoom(
     }
   }
 
-  throw new LocalModeError("Could not allocate a unique room code. Try again.", 503, "ROOM_CODE_RETRY_LIMIT");
+  throw new LocalModeError(
+    "Could not allocate a unique room code. Try again.",
+    503,
+    "ROOM_CODE_RETRY_LIMIT",
+  );
 }
 
 export async function claimLocalUsername(
@@ -184,7 +193,11 @@ export async function claimLocalUsername(
   const username = sanitizeUsername(input.username);
 
   if (!isValidUsername(username)) {
-    throw new LocalModeError("Username must be between 2 and 24 characters.", 400, "INVALID_USERNAME");
+    throw new LocalModeError(
+      "Username must be between 2 and 24 characters.",
+      400,
+      "INVALID_USERNAME",
+    );
   }
 
   await cleanupExpiredLocalModeData(db);
@@ -201,7 +214,8 @@ export async function claimLocalUsername(
   }
 
   const maxSessionExpiration = addMinutes(now, localModeConfig.sessionTtlMinutes);
-  const sessionExpiresAt = room.expiresAt < maxSessionExpiration ? room.expiresAt : maxSessionExpiration;
+  const sessionExpiresAt =
+    room.expiresAt < maxSessionExpiration ? room.expiresAt : maxSessionExpiration;
 
   try {
     const result = await db.$transaction(async (tx) => {

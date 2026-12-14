@@ -33,7 +33,10 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     if (error instanceof LocalModeError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status },
+      );
     }
 
     return NextResponse.json({ error: "Failed to create room." }, { status: 500 });

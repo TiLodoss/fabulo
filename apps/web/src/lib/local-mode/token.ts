@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { localModeConfig } from "./config";
+import { getTokenSecret } from "./config";
 
 export type LocalModeRole = "HOST" | "PLAYER";
 
@@ -21,7 +21,7 @@ function decodeBase64Url(value: string): string {
 }
 
 function sign(input: string): string {
-  return createHmac("sha256", localModeConfig.tokenSecret).update(input).digest("base64url");
+  return createHmac("sha256", getTokenSecret()).update(input).digest("base64url");
 }
 
 function parsePayload(encodedPayload: string): LocalModeTokenPayload | null {

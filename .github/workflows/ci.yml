@@ -34,6 +34,9 @@ jobs:
         env:
           DATABASE_URL: file:/tmp/fabulo-test.db
 
+      - name: Check formatting
+        run: yarn format:check
+
       - name: Lint
         run: yarn lint
 

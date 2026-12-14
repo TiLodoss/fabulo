@@ -41,27 +41,27 @@ Fabulo is a real-time multiplayer party game played in rounds. Each round, every
 
 ## Play Modes
 
-| Mode | Description | Auth required |
-|------|-------------|---------------|
-| **Local** | All players are in the same room. Players identify by username only. | No |
-| **Broadcast** *(future)* | Players join remotely over the internet. | Yes — passkey-based |
+| Mode                     | Description                                                          | Auth required       |
+| ------------------------ | -------------------------------------------------------------------- | ------------------- |
+| **Local**                | All players are in the same room. Players identify by username only. | No                  |
+| **Broadcast** _(future)_ | Players join remotely over the internet.                             | Yes — passkey-based |
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Framework | [Next.js 15](https://nextjs.org/) (App Router) |
-| UI | [React 19](https://react.dev/) |
-| Language | [TypeScript 5](https://www.typescriptlang.org/) |
-| Database | [Prisma 6](https://www.prisma.io/) + SQLite |
-| Data Fetching | [TanStack Query 5](https://tanstack.com/query) |
-| Auth *(future)* | [Better Auth](https://better-auth.com/) — passkeys |
-| Testing | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
-| Monorepo | [Turborepo 2](https://turbo.build/) + [Yarn 4](https://yarnpkg.com/) |
-| Container | [Docker](https://www.docker.com/) — multi-stage, single image |
-| CI/CD | GitHub Actions |
+| Layer           | Technology                                                                      |
+| --------------- | ------------------------------------------------------------------------------- |
+| Framework       | [Next.js 15](https://nextjs.org/) (App Router)                                  |
+| UI              | [React 19](https://react.dev/)                                                  |
+| Language        | [TypeScript 5](https://www.typescriptlang.org/)                                 |
+| Database        | [Prisma 6](https://www.prisma.io/) + SQLite                                     |
+| Data Fetching   | [TanStack Query 5](https://tanstack.com/query)                                  |
+| Auth _(future)_ | [Better Auth](https://better-auth.com/) — passkeys                              |
+| Testing         | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
+| Monorepo        | [Turborepo 2](https://turbo.build/) + [Yarn 4](https://yarnpkg.com/)            |
+| Container       | [Docker](https://www.docker.com/) — multi-stage, single image                   |
+| CI/CD           | GitHub Actions                                                                  |
 
 ---
 
@@ -87,7 +87,7 @@ fabulo/
 
 - [Node.js 22+](https://nodejs.org/)
 - [Yarn 4](https://yarnpkg.com/) — enabled via Corepack (`corepack enable`)
-- [Docker](https://www.docker.com/) *(optional, for container builds)*
+- [Docker](https://www.docker.com/) _(optional, for container builds)_
 
 ### Installation
 
@@ -106,6 +106,9 @@ yarn install
 ### Database Setup
 
 ```bash
+# Configure the database path for the Prisma CLI
+cp packages/db/.env.example packages/db/.env
+
 # Generate the Prisma client
 yarn db:generate
 
@@ -116,19 +119,12 @@ yarn db:migrate:dev
 yarn db:seed
 ```
 
-Set `DATABASE_URL` in `apps/web/.env.local`:
+The web app uses the same database by default, so no extra configuration is needed. To use another
+one, set `DATABASE_URL` in both `packages/db/.env` (Prisma CLI) and `apps/web/.env.local` (Next.js).
+Relative paths are resolved from `packages/db/prisma/` in both cases; prefer an absolute path
+(`file:/absolute/path/fabulo.db`) outside of development.
 
-```env
-DATABASE_URL="file:../../data/dev.db"
-```
-
-For Prisma CLI commands run from `packages/db`, set `DATABASE_URL` in `packages/db/.env`:
-
-```env
-DATABASE_URL="file:./data/fabulo-dev.db"
-```
-
-Local Mode session settings (optional, defaults shown):
+Local Mode session settings, in `apps/web/.env.local` (optional, defaults shown):
 
 ```env
 # Required in production. Optional in development.
@@ -155,7 +151,7 @@ yarn typecheck
 # Lint the entire monorepo
 yarn lint
 
-# Format source files
+# Format source files (checked in CI)
 yarn format
 ```
 
@@ -294,6 +290,7 @@ docker build -t fabulo .
 # Run the container
 docker run -p 3000:3000 \
   -e DATABASE_URL="file:/data/fabulo.db" \
+  -e LOCAL_MODE_TOKEN_SECRET="replace-with-long-random-secret" \
   -v fabulo-data:/data \
   fabulo
 ```
@@ -304,15 +301,15 @@ docker run -p 3000:3000 \
 
 Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints/) for full details.
 
-| Sprint | Title | Status |
-|--------|-------|--------|
-| 01 | Foundation and Monorepo | ✅ In progress |
-| 02 | Anonymous Session and Game Room | 🔲 Planned |
-| 03 | Join Phase and Game Session Core | 🔲 Planned |
-| 04 | Writing Rounds and Voting | 🔲 Planned |
-| 05 | Generation and AI Illustrations | 🔲 Planned |
-| 06 | Docker, GitHub CI/CD, and Release | 🔲 Planned |
-| 07 | Broadcast Mode: Auth and Passkeys | 🔲 Future |
+| Sprint | Title                             | Status         |
+| ------ | --------------------------------- | -------------- |
+| 01     | Foundation and Monorepo           | ✅ Done        |
+| 02     | Anonymous Session and Game Room   | 🚧 In progress |
+| 03     | Join Phase and Game Session Core  | 🔲 Planned     |
+| 04     | Writing Rounds and Voting         | 🔲 Planned     |
+| 05     | Generation and AI Illustrations   | 🔲 Planned     |
+| 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned     |
+| 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future      |
 
 ---
 

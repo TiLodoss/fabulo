@@ -20,12 +20,20 @@ const env = process.env["NODE_ENV"] ?? "development";
 export const localModeConfig = {
   sessionTtlMinutes: readPositiveInt("LOCAL_MODE_SESSION_TTL_MINUTES", DEFAULT_SESSION_TTL_MINUTES),
   roomTtlMinutes: readPositiveInt("LOCAL_MODE_ROOM_TTL_MINUTES", DEFAULT_ROOM_TTL_MINUTES),
-  tokenSecret:
-    process.env["LOCAL_MODE_TOKEN_SECRET"] ??
-    (env === "production" ? "" : "fabulo-local-mode-dev-secret-change-me"),
   secureCookies: env === "production",
 };
 
-if (!localModeConfig.tokenSecret) {
-  throw new Error("LOCAL_MODE_TOKEN_SECRET must be set in production.");
+// Read on use rather than at import: `next build` imports every route without runtime secrets.
+export function getTokenSecret(): string {
+  const secret = process.env["LOCAL_MODE_TOKEN_SECRET"];
+
+  if (secret) {
+    return secret;
+  }
+
+  if (process.env["NODE_ENV"] === "production") {
+    throw new Error("LOCAL_MODE_TOKEN_SECRET must be set in production.");
+  }
+
+  return "fabulo-local-mode-dev-secret-change-me";
 }
