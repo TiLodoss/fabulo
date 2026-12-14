@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getTokenSecret } from "./config";
 import { issueLocalModeToken, verifyLocalModeToken } from "./token";
 
 describe("local mode token", () => {
@@ -45,5 +46,16 @@ describe("local mode token", () => {
     const tampered = `${issued.token.slice(0, -1)}x`;
 
     expect(verifyLocalModeToken(tampered)).toBeNull();
+  });
+});
+
+describe("token secret", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is required in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("LOCAL_MODE_TOKEN_SECRET", "");
+
+    expect(() => getTokenSecret()).toThrow("LOCAL_MODE_TOKEN_SECRET");
   });
 });
