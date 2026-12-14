@@ -39,6 +39,18 @@ Implement the round loop where players write story pieces over X rounds and vote
 - Implement TanStack Query invalidation map for round transitions.
 - Add subscription-driven cache updates for real-time state changes.
 
+## Implementation notes
+
+- No background job: reading the room state ends a phase that is over. A conditional write makes sure that
+  simultaneous reads end it once, and the next deadline is computed from that moment.
+- A phase ends 2 seconds after its deadline, to accept requests sent just before it, or as soon as nobody is
+  left to wait for. Players who left are never waited for. Results last 15 seconds.
+- At the end of the writing phase, drafts become submissions and blank ones are dropped. With fewer than two
+  texts there is no vote: the only text wins, or the round has no winner.
+- Winner: most votes, then earliest submission (the end of the phase for a draft), then lowest id.
+- Requests carry the round they were made for, so a late one is refused instead of landing in the next round.
+- Pause, resume and skip are logged with the room code, the host, the round and the phase.
+
 ## Acceptance Criteria
 
 - Game runs for configured round count without manual db intervention.
