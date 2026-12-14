@@ -17,6 +17,8 @@ type SessionState = {
   player: SessionPlayer;
 };
 
+const SESSION_ENDED_MESSAGE = "Your session has ended. Create a new room or join again.";
+
 async function parseError(response: Response): Promise<string> {
   try {
     const payload = (await response.json()) as { error?: string };
@@ -64,6 +66,10 @@ export function LocalModeClient() {
     const response = await fetch("/api/local/session", { cache: "no-store" });
 
     if (!response.ok) {
+      const { code } = (await response.json()) as { code?: string };
+      if (code === "SESSION_INVALID") {
+        setError(SESSION_ENDED_MESSAGE);
+      }
       setSession(null);
       setPlayers([]);
       setIsLoadingSession(false);
@@ -160,13 +166,34 @@ export function LocalModeClient() {
       return;
     }
 
-    const interval = setInterval(() => {
-      loadPlayers(session.roomCode).catch(() => {
+    let isCurrent = true;
+
+    async function refreshLobby(roomCode: string): Promise<void> {
+      const response = await fetch("/api/local/session", { cache: "no-store" });
+
+      if (!isCurrent) {
+        return;
+      }
+
+      if (response.status === 401) {
+        setError(SESSION_ENDED_MESSAGE);
+        setSession(null);
         setPlayers([]);
-      });
+        return;
+      }
+
+      await loadPlayers(roomCode);
+    }
+
+    const interval = setInterval(() => {
+      // Network or server hiccup: keep the last known lobby and retry on the next tick.
+      refreshLobby(session.roomCode).catch(() => undefined);
     }, 2500);
 
-    return () => clearInterval(interval);
+    return () => {
+      isCurrent = false;
+      clearInterval(interval);
+    };
   }, [session]);
 
   return (
@@ -180,7 +207,11 @@ export function LocalModeClient() {
         <p style={styles.session}>{isLoadingSession ? "Checking session..." : sessionTitle}</p>
       </section>
 
-      {error ? <p style={styles.error}>{error}</p> : null}
+      {error ? (
+        <p style={styles.error} data-testid="error-message">
+          {error}
+        </p>
+      ) : null}
 
       <section style={styles.grid}>
         <form style={styles.card} onSubmit={createRoom}>
@@ -239,7 +270,7 @@ export function LocalModeClient() {
               Session expires at {new Date(session.sessionExpiresAt).toLocaleTimeString()}
             </p>
           </div>
-          <ul style={styles.playerList}>
+          <ul style={styles.playerList} data-testid="player-list">
             {players.map((player) => (
               <li key={player.id} style={styles.playerRow}>
                 <span>{player.username}</span>
