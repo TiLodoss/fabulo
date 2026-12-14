@@ -303,8 +303,8 @@ Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints
 
 | Sprint | Title                             | Status         |
 | ------ | --------------------------------- | -------------- |
-| 01     | Foundation and Monorepo           | ✅ In progress |
-| 02     | Anonymous Session and Game Room   | 🔲 Planned     |
+| 01     | Foundation and Monorepo           | ✅ Done        |
+| 02     | Anonymous Session and Game Room   | 🚧 In progress |
 | 03     | Join Phase and Game Session Core  | 🔲 Planned     |
 | 04     | Writing Rounds and Voting         | 🔲 Planned     |
 | 05     | Generation and AI Illustrations   | 🔲 Planned     |
