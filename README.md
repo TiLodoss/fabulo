@@ -272,24 +272,60 @@ route that changes data must use the guards in `apps/web/src/lib/local-mode/auth
 }
 ```
 
-- Errors: `400 INVALID_BODY`, `400 INVALID_USERNAME`, `404 ROOM_NOT_FOUND`, `409 USERNAME_TAKEN`.
+- Errors: `400 INVALID_BODY`, `400 INVALID_USERNAME`, `404 ROOM_NOT_FOUND`, `409 USERNAME_TAKEN`,
+  `409 GAME_ALREADY_STARTED`.
 
-#### List Players
+#### Room Endpoints
 
-- `GET /api/local/rooms/:code/players`
-- Success response (`200`):
+These endpoints require the session cookie of the room. They share the errors
+`401 LOCAL_SESSION_MISSING`, `401 LOCAL_SESSION_INVALID`, `403 ROOM_SCOPE_MISMATCH` and
+`404 ROOM_NOT_FOUND`. Host-only endpoints add `403 FORBIDDEN_ROLE`.
+
+| Endpoint                            | Who             | Success       | Specific errors                                                               |
+| ----------------------------------- | --------------- | ------------- | ----------------------------------------------------------------------------- |
+| `GET /api/local/rooms/:code`        | Anyone inside   | `200` + state |                                                                               |
+| `POST /api/local/rooms/:code/ready` | Anyone inside   | `200` + state | `400 INVALID_BODY`, `409 GAME_ALREADY_STARTED`                                |
+| `POST /api/local/rooms/:code/start` | Host            | `200` + state | `409 NOT_ENOUGH_PLAYERS`, `409 PLAYERS_NOT_READY`, `409 GAME_ALREADY_STARTED` |
+| `POST /api/local/rooms/:code/close` | Host            | `204`         |                                                                               |
+| `POST /api/local/rooms/:code/leave` | Anyone but host | `204`         | `409 HOST_CANNOT_LEAVE`                                                       |
+
+`ready` takes `{ "ready": true }` or `{ "ready": false }`; the other `POST` endpoints take no body.
+The state is:
 
 ```json
 {
   "roomCode": "AB12CD",
+  "status": "OPEN",
+  "minPlayers": 2,
+  "canStart": true,
   "players": [
-    { "id": "host-id", "username": "Host" },
-    { "id": "player-id", "username": "Nova" }
+    {
+      "id": "host-id",
+      "username": "Host",
+      "role": "HOST",
+      "isReady": false,
+      "isOnline": true
+    },
+    {
+      "id": "player-id",
+      "username": "Nova",
+      "role": "PLAYER",
+      "isReady": true,
+      "isOnline": true
+    }
   ]
 }
 ```
 
-- Errors: `404 ROOM_NOT_FOUND`.
+- `status` is `OPEN` (lobby) or `IN_PROGRESS` (game started). Players can only join while it is `OPEN`.
+- Clients poll the state every few seconds. Each read also marks the caller as present: a player is online
+  when seen in the last 15 seconds.
+- `canStart` follows the rule applied by `start`: at least `minPlayers` players, all ready except the host,
+  who does not need to be.
+- In the lobby, a player unseen for 2 minutes no longer counts, and is removed by the next join or start.
+- `close` ends every session of the room. `leave` frees the username in the lobby; once the game has started,
+  the player stays listed and only their session ends. Both clear the cookie of the caller.
+- A player whose room was closed, or who was removed, gets `401 LOCAL_SESSION_INVALID`.
 
 #### Resolve Current Session
 

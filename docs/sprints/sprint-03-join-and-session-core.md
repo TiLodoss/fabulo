@@ -36,6 +36,14 @@ Deliver the multiplayer game session core and joining phase where users enter wi
 - Build join form and lobby screen.
 - Add host controls and player readiness indicators.
 
+## Implementation notes
+
+- No extra tables: `Room` is the game session and `Player` the participant. `startedAt`, `closedAt` and
+  log lines record the transitions.
+- Real time is polling: `GET /api/local/rooms/:code` returns the whole lobby and is also the heartbeat.
+- Players unseen for 2 minutes are removed inside the claim and start transactions, without a background job.
+- Joining checks the room in the same transaction as the insert, so nobody enters a game being started.
+
 ## Auth Guard Rule
 
 Every new `POST`, `PUT`, `PATCH` or `DELETE` route under `api/local/**` must use the guards in
@@ -53,8 +61,8 @@ to the room and has the required role before writing, so that a route mistake ca
 Only the session bootstrap routes (create room, claim username) are exempt, by design.
 
 Each new mutating route must be tested with: missing or invalid cookie (`401`), session of another room
-(`403`), wrong role (`403`) and correct session (success). Extract a shared test helper with the first
-such route.
+(`403`), wrong role (`403`) and correct session (success). `testAuthGuards`
+(`apps/web/src/test/local-mode/auth-matrix.ts`) covers all of them.
 
 ## Acceptance Criteria
 
