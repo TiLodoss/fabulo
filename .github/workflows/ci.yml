@@ -29,11 +29,6 @@ jobs:
       - name: Generate Prisma client
         run: yarn db:generate
 
-      - name: Run migrations (CI)
-        run: yarn db:migrate
-        env:
-          DATABASE_URL: file:/tmp/fabulo-test.db
-
       - name: Check formatting
         run: yarn format:check
 
@@ -45,8 +40,6 @@ jobs:
 
       - name: Test
         run: yarn test
-        env:
-          DATABASE_URL: file:/tmp/fabulo-test.db
 
   e2e:
     name: E2E

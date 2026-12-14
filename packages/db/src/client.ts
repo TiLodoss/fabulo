@@ -1,8 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 import { databaseUrl } from "./env";
 
-// SQLite allows a single writer. With Prisma's default pool, concurrent transactions block each other
-// until they time out, so they are queued on one connection instead.
+// SQLite allows one writer at a time: with several connections, concurrent transactions lock each
+// other out and time out. A single connection queues them instead.
 const datasourceUrl = `${databaseUrl}${databaseUrl.includes("?") ? "&" : "?"}connection_limit=1`;
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

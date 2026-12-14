@@ -67,7 +67,7 @@ export function LocalModeClient() {
 
     if (!response.ok) {
       const { code } = (await response.json()) as { code?: string };
-      if (code === "SESSION_INVALID") {
+      if (code === "LOCAL_SESSION_INVALID") {
         setError(SESSION_ENDED_MESSAGE);
       }
       setSession(null);
@@ -154,6 +154,11 @@ export function LocalModeClient() {
   }
 
   useEffect(() => {
+    const sharedRoomCode = new URLSearchParams(window.location.search).get("room");
+    if (sharedRoomCode) {
+      setJoinRoomCode(sharedRoomCode.trim().toUpperCase());
+    }
+
     loadSession().catch(() => {
       setSession(null);
       setPlayers([]);
@@ -270,6 +275,9 @@ export function LocalModeClient() {
               Session expires at {new Date(session.sessionExpiresAt).toLocaleTimeString()}
             </p>
           </div>
+          <p style={styles.caption}>
+            Share this link: {`${window.location.origin}/?room=${session.roomCode}`}
+          </p>
           <ul style={styles.playerList} data-testid="player-list">
             {players.map((player) => (
               <li key={player.id} style={styles.playerRow}>

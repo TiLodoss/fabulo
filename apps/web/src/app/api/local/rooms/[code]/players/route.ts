@@ -1,28 +1,16 @@
 import { NextResponse } from "next/server";
-import { LocalModeError, listLocalRoomPlayers } from "@/lib/local-mode/service";
+import { errorResponse } from "@/lib/local-mode/http";
+import { listLocalRoomPlayers } from "@/lib/local-mode/service";
 
 type RouteContext = {
   params: Promise<{ code: string }>;
 };
 
 export async function GET(_request: Request, context: RouteContext) {
-  const { code } = await context.params;
-
   try {
-    const room = await listLocalRoomPlayers(code);
-
-    return NextResponse.json({
-      roomCode: room.roomCode,
-      players: room.players,
-    });
+    const { code } = await context.params;
+    return NextResponse.json(await listLocalRoomPlayers(code));
   } catch (error) {
-    if (error instanceof LocalModeError) {
-      return NextResponse.json(
-        { error: error.message, code: error.code },
-        { status: error.status },
-      );
-    }
-
-    return NextResponse.json({ error: "Failed to load players." }, { status: 500 });
+    return errorResponse(error);
   }
 }
