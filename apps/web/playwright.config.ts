@@ -15,7 +15,7 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   reporter: [["list"], ["html", { open: "never" }], ...(isCI ? [["github"] as const] : [])],
-  // Above the default 5s: the lobby only refreshes every 2.5s.
+  // Above the default 5s: the lobby only refreshes every 1.5s.
   expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
