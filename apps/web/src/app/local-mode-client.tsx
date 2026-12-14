@@ -46,7 +46,7 @@ export function LocalModeClient() {
   }, [session]);
 
   async function loadPlayers(roomCode: string): Promise<void> {
-    const response = await fetch(`/api/local/rooms/${encodeURIComponent(roomCode)}/players`, {
+    const response = await fetch(`/api/local/rooms/${encodeURIComponent(roomCode)}`, {
       cache: "no-store",
     });
 

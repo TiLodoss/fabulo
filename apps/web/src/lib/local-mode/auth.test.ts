@@ -1,22 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { signIn, signOut } from "@/test/local-mode/next-headers";
 import {
   requireAuthenticatedLocalSession,
   requireHostRole,
   requireRoomScopedSession,
 } from "./auth";
-import { LOCAL_MODE_SESSION_COOKIE } from "./cookie";
 import { claimLocalUsername, createLocalRoom } from "./service";
 
-const cookieJar = new Map<string, { value: string }>();
-
-vi.mock("next/headers", () => ({ cookies: async () => cookieJar }));
-
-function setToken(token: string): void {
-  cookieJar.set(LOCAL_MODE_SESSION_COOKIE, { value: token });
-}
+vi.mock("next/headers", () => import("@/test/local-mode/next-headers"));
 
 describe("local mode auth guards", () => {
-  beforeEach(() => cookieJar.clear());
+  beforeEach(signOut);
 
   it("rejects a request without a session cookie", async () => {
     await expect(requireAuthenticatedLocalSession()).rejects.toMatchObject({
@@ -26,7 +20,7 @@ describe("local mode auth guards", () => {
   });
 
   it("rejects an invalid token", async () => {
-    setToken("not.a.token");
+    signIn("not.a.token");
 
     await expect(requireAuthenticatedLocalSession()).rejects.toMatchObject({
       status: 401,
@@ -36,7 +30,7 @@ describe("local mode auth guards", () => {
 
   it("returns the session of a valid token", async () => {
     const room = await createLocalRoom({ username: "Captain" });
-    setToken(room.token);
+    signIn(room.token);
 
     await expect(requireAuthenticatedLocalSession()).resolves.toMatchObject({
       roomCode: room.roomCode,
@@ -47,7 +41,7 @@ describe("local mode auth guards", () => {
   it("only accepts a session of the expected room", async () => {
     const room = await createLocalRoom({ username: "Captain" });
     const otherRoom = await createLocalRoom({ username: "Captain" });
-    setToken(room.token);
+    signIn(room.token);
 
     await expect(
       requireRoomScopedSession(` ${room.roomCode.toLowerCase()} `),
@@ -63,11 +57,11 @@ describe("local mode auth guards", () => {
     const room = await createLocalRoom({ username: "Captain" });
     const guest = await claimLocalUsername({ roomCode: room.roomCode, username: "Nova" });
 
-    setToken(room.token);
+    signIn(room.token);
     const hostSession = await requireAuthenticatedLocalSession();
     expect(() => requireHostRole(hostSession)).not.toThrow();
 
-    setToken(guest.token);
+    signIn(guest.token);
     const guestSession = await requireAuthenticatedLocalSession();
     expect(() => requireHostRole(guestSession)).toThrow(
       expect.objectContaining({ status: 403, code: "FORBIDDEN_ROLE" }),
