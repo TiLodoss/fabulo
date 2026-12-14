@@ -1,29 +1,16 @@
 import { prisma } from "@fabulo/db";
 import { logger } from "@/lib/logger";
+import { assertHost, loadActorRoom, type LocalActor, type RoomPlayer } from "./actor";
 import { isOnline, isStale, needsHeartbeat, removeStalePlayers } from "./presence";
-import { LocalModeError, isRoomAlive } from "./service";
+import { createRound, syncGame, toGameState, type GameState } from "./rounds";
+import { LocalModeError, type AliveRoomStatus } from "./service";
 import type { LocalModeRole } from "./token";
 
 export const MIN_PLAYERS = 2;
 
-/** Who performs the action, taken from the session and never from the request. */
-export type LocalActor = {
-  actorPlayerId: string;
-  actorRole: LocalModeRole;
-  roomCode: string;
-};
-
-type LobbyPlayer = {
-  id: string;
-  username: string;
-  role: LocalModeRole;
-  isReady: boolean;
-  lastSeenAt: Date;
-};
-
 export type LocalRoomState = {
   roomCode: string;
-  status: "OPEN" | "IN_PROGRESS";
+  status: AliveRoomStatus;
   minPlayers: number;
   canStart: boolean;
   players: Array<{
@@ -33,11 +20,20 @@ export type LocalRoomState = {
     isReady: boolean;
     isOnline: boolean;
   }>;
+  /** Null in the lobby. */
+  game: GameState | null;
+};
+
+/** Absent values fall back to the defaults of the database schema. */
+export type GameSettings = {
+  roundCount?: number;
+  writingSeconds?: number;
+  votingSeconds?: number;
 };
 
 /** The only definition of "can this lobby start", used by both the room state and the start. */
 export function getStartBlocker(
-  players: LobbyPlayer[],
+  players: RoomPlayer[],
   now: Date,
 ): "NOT_ENOUGH_PLAYERS" | "PLAYERS_NOT_READY" | null {
   const present = players.filter((player) => !isStale(player, now));
@@ -51,52 +47,17 @@ export function getStartBlocker(
     : "PLAYERS_NOT_READY";
 }
 
-/** Loads the room after checking that the actor really belongs to it with the claimed role. */
-async function loadActorRoom(db: Pick<typeof prisma, "room">, actor: LocalActor) {
-  const room = await db.room.findUnique({
-    where: { code: actor.roomCode },
-    include: {
-      players: {
-        include: { sessions: { select: { role: true }, take: 1 } },
-        orderBy: { createdAt: "asc" },
-      },
-    },
-  });
-
-  if (!room || !isRoomAlive(room)) {
-    throw new LocalModeError("Room is unavailable.", 404, "ROOM_NOT_FOUND");
-  }
-
-  const players: LobbyPlayer[] = room.players.map(({ sessions, ...player }) => ({
-    ...player,
-    role: sessions[0]?.role ?? "PLAYER",
-  }));
-  const actorPlayer = players.find((player) => player.id === actor.actorPlayerId);
-
-  if (!actorPlayer) {
-    throw new LocalModeError("You are not in this room.", 403, "ROOM_SCOPE_MISMATCH");
-  }
-
-  if (actorPlayer.role !== actor.actorRole) {
-    throw new LocalModeError("Your role does not match.", 403, "FORBIDDEN_ROLE");
-  }
-
-  return { id: room.id, code: room.code, status: room.status, players, actorPlayer };
-}
-
-function assertHost(actor: LocalActor): void {
-  if (actor.actorRole !== "HOST") {
-    throw new LocalModeError("Only the host can do this.", 403, "FORBIDDEN_ROLE");
-  }
-}
-
 function gameAlreadyStarted(): LocalModeError {
   return new LocalModeError("The game has already started.", 409, "GAME_ALREADY_STARTED");
 }
 
-/** Also the heartbeat: reading the state marks the actor as seen. */
+/**
+ * Reading the state also marks the actor as seen and moves the game forward when a phase is over:
+ * there is no background job.
+ */
 export async function getRoomState(actor: LocalActor): Promise<LocalRoomState> {
-  const room = await loadActorRoom(prisma, actor);
+  const game = await syncGame(actor);
+  const { room } = game;
   const now = new Date();
 
   if (needsHeartbeat(room.actorPlayer, now)) {
@@ -110,7 +71,7 @@ export async function getRoomState(actor: LocalActor): Promise<LocalRoomState> {
 
   return {
     roomCode: room.code,
-    status: room.status === "OPEN" ? "OPEN" : "IN_PROGRESS",
+    status: room.status,
     minPlayers: MIN_PLAYERS,
     canStart: room.status === "OPEN" && getStartBlocker(room.players, now) === null,
     players: room.players.map((player) => ({
@@ -118,8 +79,9 @@ export async function getRoomState(actor: LocalActor): Promise<LocalRoomState> {
       username: player.username,
       role: player.role,
       isReady: player.isReady,
-      isOnline: isOnline(player, now),
+      isOnline: player.isActive && isOnline(player, now),
     })),
+    game: await toGameState(game, now),
   };
 }
 
@@ -135,7 +97,7 @@ export async function setPlayerReady(actor: LocalActor, ready: boolean): Promise
   });
 }
 
-export async function startGame(actor: LocalActor): Promise<void> {
+export async function startGame(actor: LocalActor, settings: GameSettings = {}): Promise<void> {
   assertHost(actor);
 
   await prisma.$transaction(async (tx) => {
@@ -145,7 +107,7 @@ export async function startGame(actor: LocalActor): Promise<void> {
     // Conditional write: of several simultaneous starts, only one finds the room still open.
     const { count } = await tx.room.updateMany({
       where: { id: room.id, status: "OPEN" },
-      data: { status: "IN_PROGRESS", startedAt: now },
+      data: { status: "IN_PROGRESS", startedAt: now, ...settings },
     });
 
     if (count === 0) {
@@ -164,6 +126,8 @@ export async function startGame(actor: LocalActor): Promise<void> {
     }
 
     await removeStalePlayers(tx, room.id, now);
+    const writingSeconds = settings.writingSeconds ?? room.writingSeconds;
+    await createRound(tx, { id: room.id, writingSeconds }, 1, now);
   });
 
   logger.info("Room started", { roomCode: actor.roomCode, actorPlayerId: actor.actorPlayerId });

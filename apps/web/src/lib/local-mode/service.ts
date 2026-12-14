@@ -7,10 +7,14 @@ import { isValidUsername, normalizeUsername, sanitizeUsername } from "./username
 
 type DbClient = typeof prisma;
 
-// A room is alive from its lobby (OPEN) until the end of its game (IN_PROGRESS).
-const ALIVE_STATUSES: RoomStatus[] = ["OPEN", "IN_PROGRESS"];
+export type AliveRoomStatus = Exclude<RoomStatus, "CLOSED" | "EXPIRED">;
 
-export function isRoomAlive(room: { status: RoomStatus; expiresAt: Date }): boolean {
+// A finished room stays alive so that its players can read the story.
+const ALIVE_STATUSES: RoomStatus[] = ["OPEN", "IN_PROGRESS", "FINISHED"];
+
+export function isRoomAlive<T extends { status: RoomStatus; expiresAt: Date }>(
+  room: T,
+): room is T & { status: AliveRoomStatus } {
   return ALIVE_STATUSES.includes(room.status) && room.expiresAt > new Date();
 }
 

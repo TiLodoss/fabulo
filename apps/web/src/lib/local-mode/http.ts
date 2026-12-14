@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
+import type { GameSettings } from "./lobby";
+import type { controlRound, castVote, saveSubmission } from "./rounds";
 import { LocalModeError } from "./service";
+
+const MAX_ROUNDS = 10;
 
 /** Turns any error into the `{ error, code }` payload shared by all local routes. */
 export function errorResponse(error: unknown): NextResponse {
@@ -18,11 +22,15 @@ export function errorResponse(error: unknown): NextResponse {
   );
 }
 
+function invalidBody(message: string): LocalModeError {
+  return new LocalModeError(message, 400, "INVALID_BODY");
+}
+
 async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   const body: unknown = await request.json().catch(() => null);
 
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw new LocalModeError("Request body must be a JSON object.", 400, "INVALID_BODY");
+    throw invalidBody("Request body must be a JSON object.");
   }
 
   return body as Record<string, unknown>;
@@ -43,8 +51,81 @@ export async function readReady(request: Request): Promise<boolean> {
   const { ready } = await readJsonObject(request);
 
   if (typeof ready !== "boolean") {
-    throw new LocalModeError("`ready` must be true or false.", 400, "INVALID_BODY");
+    throw invalidBody("`ready` must be true or false.");
   }
 
   return ready;
+}
+
+function isIntegerBetween(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function readRoundNumber({ roundNumber }: Record<string, unknown>): number {
+  if (!isIntegerBetween(roundNumber, 1, MAX_ROUNDS)) {
+    throw invalidBody("`roundNumber` is invalid.");
+  }
+
+  return roundNumber;
+}
+
+/** Every setting is optional, and so is the body itself. */
+export async function readGameSettings(request: Request): Promise<GameSettings> {
+  const isEmpty = (await request.clone().text()) === "";
+  const body = isEmpty ? {} : await readJsonObject(request);
+
+  const readSetting = (name: keyof GameSettings, min: number, max: number) => {
+    const value = body[name];
+
+    if (value !== undefined && !isIntegerBetween(value, min, max)) {
+      throw invalidBody(`\`${name}\` must be an integer between ${min} and ${max}.`);
+    }
+
+    return value;
+  };
+
+  return {
+    roundCount: readSetting("roundCount", 1, MAX_ROUNDS),
+    writingSeconds: readSetting("writingSeconds", 30, 600),
+    votingSeconds: readSetting("votingSeconds", 15, 300),
+  };
+}
+
+export async function readSubmission(
+  request: Request,
+): Promise<Parameters<typeof saveSubmission>[1]> {
+  const body = await readJsonObject(request);
+  const { text, final } = body;
+
+  if (typeof text !== "string" || typeof final !== "boolean") {
+    throw invalidBody("`text` must be a string and `final` true or false.");
+  }
+
+  return { roundNumber: readRoundNumber(body), text, final };
+}
+
+export async function readVote(request: Request): Promise<Parameters<typeof castVote>[1]> {
+  const body = await readJsonObject(request);
+  const { submissionId } = body;
+
+  if (typeof submissionId !== "string") {
+    throw invalidBody("`submissionId` must be a string.");
+  }
+
+  return { roundNumber: readRoundNumber(body), submissionId };
+}
+
+export async function readControl(request: Request): Promise<Parameters<typeof controlRound>[1]> {
+  const body = await readJsonObject(request);
+  const { action, phase } = body;
+
+  if (action !== "pause" && action !== "resume" && action !== "skip") {
+    throw invalidBody("`action` must be pause, resume or skip.");
+  }
+
+  if (phase !== "WRITING" && phase !== "VOTING" && phase !== "RESULTS") {
+    throw invalidBody("`phase` is invalid.");
+  }
+
+  return { action, roundNumber: readRoundNumber(body), phase };
 }

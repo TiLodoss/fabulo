@@ -51,6 +51,7 @@ describe("GET /rooms/:code", () => {
           isOnline: true,
         },
       ],
+      game: null,
     });
   });
 });

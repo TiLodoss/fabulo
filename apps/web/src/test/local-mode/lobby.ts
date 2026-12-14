@@ -1,8 +1,11 @@
 import { prisma } from "@fabulo/db";
-import { setPlayerReady, type LocalActor } from "@/lib/local-mode/lobby";
+import type { LocalActor } from "@/lib/local-mode/actor";
+import { setPlayerReady, startGame } from "@/lib/local-mode/lobby";
 import { claimLocalUsername, createLocalRoom } from "@/lib/local-mode/service";
 
 export type Member = LocalActor & { token: string };
+
+export type Lobby = { roomCode: string; host: Member; guest: Member };
 
 type Session = Awaited<ReturnType<typeof createLocalRoom | typeof claimLocalUsername>>;
 
@@ -15,11 +18,7 @@ export async function joinLobby(roomCode: string, username: string): Promise<Mem
 }
 
 /** A room with its host and one ready guest: it can start. */
-export async function createReadyLobby(): Promise<{
-  roomCode: string;
-  host: Member;
-  guest: Member;
-}> {
+export async function createReadyLobby(): Promise<Lobby> {
   const host = toMember(await createLocalRoom({ username: "Captain" }));
   const guest = await joinLobby(host.roomCode, "Nova");
   await setPlayerReady(guest, true);
@@ -31,4 +30,30 @@ export async function setLastSeen(member: Member, secondsAgo: number): Promise<D
   const lastSeenAt = new Date(Date.now() - secondsAgo * 1_000);
   await prisma.player.update({ where: { id: member.actorPlayerId }, data: { lastSeenAt } });
   return lastSeenAt;
+}
+
+/** A started game with its host and the given number of guests, in the writing phase of round 1. */
+export async function createGame(
+  guestCount: number,
+  settings?: Parameters<typeof startGame>[1],
+): Promise<{ roomCode: string; host: Member; guests: Member[] }> {
+  const { roomCode, host, guest } = await createReadyLobby();
+  const guests = [guest];
+
+  while (guests.length < guestCount) {
+    const member = await joinLobby(roomCode, `Guest ${guests.length + 1}`);
+    await setPlayerReady(member, true);
+    guests.push(member);
+  }
+
+  await startGame(host, settings);
+  return { roomCode, host, guests };
+}
+
+/** Makes the current phase reach its deadline, `secondsAgo` seconds in the past. */
+export async function reachDeadline(roomCode: string, secondsAgo = 3): Promise<void> {
+  await prisma.round.updateMany({
+    where: { room: { code: roomCode }, phaseEndsAt: { not: null } },
+    data: { phaseEndsAt: new Date(Date.now() - secondsAgo * 1_000) },
+  });
 }
