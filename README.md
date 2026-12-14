@@ -219,7 +219,8 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 
 The lobby shows a link (`/?room=AB12CD`) that fills in the room code for whoever opens it. It uses the
 address the host is browsing from, so open the app through the network address (for example
-`http://192.168.1.20:3000`) rather than `localhost` before sharing it.
+`http://192.168.1.20:3000`) rather than `localhost` before sharing it. Browsers only allow the copy button
+over HTTPS or on `localhost`; over plain HTTP, select the link instead.
 
 ### Session Cookie
 
@@ -353,8 +354,8 @@ The state is:
 
 - `status` is `OPEN` (lobby), `IN_PROGRESS` or `FINISHED` (the story stays readable until the room expires or
   is closed). Players can only join while it is `OPEN`. `game` is described below, and `null` in the lobby.
-- Clients poll the state every few seconds. Each read also marks the caller as present: a player is online
-  when seen in the last 15 seconds.
+- Clients poll the state every 1.5 seconds (`apps/web/src/lib/local-mode/queries.ts`). Each read also marks
+  the caller as present: a player is online when seen in the last 15 seconds.
 - `canStart` follows the rule applied by `start`: at least `minPlayers` players, all ready except the host,
   who does not need to be.
 - In the lobby, a player unseen for 2 minutes no longer counts, and is removed by the next join or start.
@@ -472,7 +473,7 @@ Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints
 | 01     | Foundation and Monorepo           | ✅ Done    |
 | 02     | Anonymous Session and Game Room   | ✅ Done    |
 | 2.1    | End-to-End Integration Testing    | ✅ Done    |
-| 03     | Join Phase and Game Session Core  | 🔲 Planned |
+| 03     | Join Phase and Game Session Core  | ✅ Done    |
 | 04     | Writing Rounds and Voting         | 🔲 Planned |
 | 05     | Generation and AI Illustrations   | 🔲 Planned |
 | 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |

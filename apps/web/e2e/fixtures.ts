@@ -1,18 +1,18 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
-/** Loads the landing page and waits for hydration: forms submitted before it would be lost. */
-export async function gotoHome(page: Page): Promise<void> {
-  await page.goto("/");
-  await expect(page.getByText("No active local session")).toBeVisible();
+/** The forms only appear once the app runs in the browser and knows there is no session. */
+export async function expectForms(page: Page): Promise<void> {
+  await expect(page.getByRole("button", { name: "Create room" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Join room" })).toBeEnabled();
+  await expect(lobbyHeading(page)).toBeHidden();
 }
 
 export async function createRoom(page: Page, username: string): Promise<string> {
   await page.getByLabel("Host username").fill(username);
   await page.getByRole("button", { name: "Create room" }).click();
 
-  const heading = page.getByRole("heading", { name: /^Lobby [A-Z0-9]{6}$/ });
-  await expect(heading).toBeVisible();
-  return (await heading.innerText()).replace("Lobby ", "");
+  await expect(lobbyHeading(page)).toBeVisible();
+  return (await lobbyHeading(page).innerText()).slice(-6);
 }
 
 export async function fillJoinForm(page: Page, roomCode: string, username: string): Promise<void> {
@@ -28,8 +28,14 @@ export async function joinRoom(page: Page, roomCode: string, username: string): 
 /** Asserts the exact lobby content, in join order. `me` is the player using this page. */
 export async function expectLobby(page: Page, players: string[], me: string): Promise<void> {
   await expect(page.getByTestId("player-list").getByRole("listitem")).toHaveText(
-    players.map((name) => (name === me ? `${name}you` : name)),
+    players.map((name) =>
+      name === me ? new RegExp(`^${name}\\(you\\)`) : new RegExp(`^${name}(?!\\(you\\))`),
+    ),
   );
+}
+
+export function playerRow(page: Page, username: string) {
+  return page.getByTestId("player-list").getByRole("listitem").filter({ hasText: username });
 }
 
 export function lobbyHeading(page: Page) {
@@ -38,18 +44,19 @@ export function lobbyHeading(page: Page) {
 
 type Fixtures = {
   /** Opens the app as a new player, in an isolated browser context (own cookies). */
-  newPlayer: () => Promise<Page>;
+  newPlayer: (path?: string) => Promise<Page>;
 };
 
 export const test = base.extend<Fixtures>({
   newPlayer: async ({ browser }, provide) => {
     const pages: Page[] = [];
 
-    await provide(async () => {
+    await provide(async (path = "/") => {
       const context = await browser.newContext();
       const page = await context.newPage();
       pages.push(page);
-      await gotoHome(page);
+      await page.goto(path);
+      await expectForms(page);
       return page;
     });
 
