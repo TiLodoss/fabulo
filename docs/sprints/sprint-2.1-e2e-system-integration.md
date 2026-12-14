@@ -1,4 +1,4 @@
-# Sprint 08 - End-to-End System Integration Testing
+# Sprint 2.1 - End-to-End System Integration Testing
 
 ## Context
 

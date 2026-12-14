@@ -19,6 +19,10 @@ dist
 # test coverage
 coverage
 
+# playwright
+test-results
+playwright-report
+
 # sqlite databases
 *.db
 *.db-shm

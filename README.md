@@ -178,6 +178,37 @@ Each run creates a temporary database, applies the migrations to it, and deletes
 (`apps/web/src/test/global-setup.ts`). `DATABASE_URL` is ignored, so tests never touch your development
 database.
 
+### E2E
+
+```bash
+# Once: install the browser
+yarn workspace @fabulo/web playwright install chromium
+
+# Build the app and run the full suite, or only the specs tagged @smoke
+yarn test:e2e
+yarn test:e2e:smoke
+
+# Playwright options are passed through
+yarn test:e2e session.spec.ts --headed
+```
+
+Playwright starts the production build on port 3130 with a fresh SQLite database
+(`apps/web/e2e/e2e.db`, recreated on each run); the development database is never used.
+
+Conventions for new specs, in `apps/web/e2e/*.spec.ts`:
+
+- Import `test` and `expect` from `./fixtures`. Use `newPlayer()` for each player (own browser
+  context) and create a new room per test: specs run in parallel on the same server.
+- Prefer role and label locators. Add a `data-testid` only when neither identifies the element.
+- Never sleep. Use assertions that wait (`await expect(locator)...`), and set up states such as an
+  expired session in the database with `prisma` from `@fabulo/db`.
+- Tag a test `@smoke` only if it must pass for the app to be usable at all.
+
+When a test fails, open the trace: `yarn workspace @fabulo/web playwright show-report`. In CI, the
+report is attached to the run as the `playwright-report` artifact. CI retries a failed test once; a
+test that passes on retry is reported as flaky and must be fixed, not ignored. Reproduce it with
+`yarn test:e2e -g "test title" --repeat-each=20`.
+
 ---
 
 ## Local Mode API
@@ -379,6 +410,7 @@ Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints
 | ------ | --------------------------------- | ---------- |
 | 01     | Foundation and Monorepo           | ✅ Done    |
 | 02     | Anonymous Session and Game Room   | ✅ Done    |
+| 2.1    | End-to-End Integration Testing    | ✅ Done    |
 | 03     | Join Phase and Game Session Core  | 🔲 Planned |
 | 04     | Writing Rounds and Voting         | 🔲 Planned |
 | 05     | Generation and AI Illustrations   | 🔲 Planned |
