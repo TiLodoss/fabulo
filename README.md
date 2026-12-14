@@ -135,6 +135,10 @@ LOCAL_MODE_SESSION_TTL_MINUTES="180"
 
 # Default: 240
 LOCAL_MODE_ROOM_TTL_MINUTES="240"
+
+# Default: true in production, false otherwise.
+# Set to "false" when production is reached over plain HTTP (see Docker).
+LOCAL_MODE_SECURE_COOKIES="false"
 ```
 
 ---
@@ -184,7 +188,8 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 
 - Cookie name: `fabulo_local_session`
 - Set on room creation and username claim.
-- Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production.
+- Attributes: `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` in production unless
+  `LOCAL_MODE_SECURE_COOKIES` is `false`.
 - Expiry: minimum of room TTL and session TTL.
 
 ### Errors
@@ -317,6 +322,10 @@ docker run -p 3000:3000 \
   -v fabulo-data:/data \
   fabulo
 ```
+
+Session cookies are `Secure` by default, so browsers only keep them over HTTPS. If players reach the
+container over plain HTTP on your local network (for example `http://192.168.1.20:3000`), add
+`-e LOCAL_MODE_SECURE_COOKIES="false"`. Keep the default when the app is served over HTTPS.
 
 ---
 
