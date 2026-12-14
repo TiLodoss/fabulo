@@ -277,8 +277,6 @@ export async function listLocalRoomPlayers(
   roomCode: string;
   players: Array<{ id: string; username: string }>;
 }> {
-  await cleanupExpiredLocalModeData(db);
-
   const roomCode = normalizeRoomCode(roomCodeInput);
   const now = new Date();
 
