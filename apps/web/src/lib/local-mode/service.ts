@@ -1,5 +1,5 @@
 import { prisma } from "@fabulo/db";
-import { generateRoomCode } from "./room-code";
+import { generateRoomCode, normalizeRoomCode } from "./room-code";
 import { localModeConfig } from "./config";
 import { issueLocalModeToken, verifyLocalModeToken } from "./token";
 import { isValidUsername, normalizeUsername, sanitizeUsername } from "./usernames";
@@ -189,7 +189,7 @@ export async function claimLocalUsername(
     role: "PLAYER";
   };
 }> {
-  const roomCode = input.roomCode.trim().toUpperCase();
+  const roomCode = normalizeRoomCode(input.roomCode);
   const username = sanitizeUsername(input.username);
 
   if (!isValidUsername(username)) {
@@ -279,7 +279,7 @@ export async function listLocalRoomPlayers(
 }> {
   await cleanupExpiredLocalModeData(db);
 
-  const roomCode = roomCodeInput.trim().toUpperCase();
+  const roomCode = normalizeRoomCode(roomCodeInput);
   const now = new Date();
 
   const room = await db.room.findUnique({
