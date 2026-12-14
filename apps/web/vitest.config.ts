@@ -3,6 +3,8 @@ import path from "path";
 
 export default defineConfig({
   test: {
+    // Playwright specs live in ./e2e and run with `yarn test:e2e`.
+    dir: "./src",
     // Server code runs in Node; component tests (*.test.tsx) need a DOM.
     environment: "node",
     environmentMatchGlobs: [["**/*.test.tsx", "jsdom"]],
