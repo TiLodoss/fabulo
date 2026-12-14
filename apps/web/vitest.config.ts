@@ -13,6 +13,8 @@ export default defineConfig({
     globalSetup: ["./src/test/global-setup.ts"],
     setupFiles: ["./src/test/setup.ts"],
   },
+  // tsconfig keeps JSX as is for Next.js; tests need it compiled.
+  esbuild: { jsx: "automatic" },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -184,6 +184,12 @@ database.
 
 Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral sessions.
 
+### Sharing a Room
+
+The lobby shows a link (`/?room=AB12CD`) that fills in the room code for whoever opens it. It uses the
+address the host is browsing from, so open the app through the network address (for example
+`http://192.168.1.20:3000`) rather than `localhost` before sharing it.
+
 ### Session Cookie
 
 - Cookie name: `fabulo_local_session`
