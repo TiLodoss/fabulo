@@ -48,6 +48,39 @@ jobs:
         env:
           DATABASE_URL: file:/tmp/fabulo-test.db
 
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Install Chromium
+        run: yarn workspace @fabulo/web playwright install --with-deps --only-shell chromium
+
+      - name: Run E2E tests
+        run: yarn test:e2e
+
+      # The HTML report embeds the traces and screenshots of failed tests.
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
   container:
     name: Container Build
     runs-on: ubuntu-latest
