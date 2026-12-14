@@ -167,7 +167,12 @@ The health endpoint is available at [http://localhost:3000/api/health](http://lo
 yarn test
 ```
 
-Tests use Vitest with jsdom and React Testing Library. Test setup lives in `apps/web/src/test/setup.ts`.
+Tests use Vitest. Server tests (`*.test.ts`) run in Node against a real SQLite database; component tests
+(`*.test.tsx`) run in jsdom with React Testing Library.
+
+Each run creates a temporary database, applies the migrations to it, and deletes it afterwards
+(`apps/web/src/test/global-setup.ts`). `DATABASE_URL` is ignored, so tests never touch your development
+database.
 
 ---
 

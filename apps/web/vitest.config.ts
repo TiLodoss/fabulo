@@ -3,9 +3,12 @@ import path from "path";
 
 export default defineConfig({
   test: {
-    environment: "jsdom",
+    // Server code runs in Node; component tests (*.test.tsx) need a DOM.
+    environment: "node",
+    environmentMatchGlobs: [["**/*.test.tsx", "jsdom"]],
     globals: true,
     passWithNoTests: true,
+    globalSetup: ["./src/test/global-setup.ts"],
     setupFiles: ["./src/test/setup.ts"],
   },
   resolve: {
