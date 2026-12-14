@@ -8,6 +8,8 @@ export default defineConfig({
     environmentMatchGlobs: [["**/*.test.tsx", "jsdom"]],
     globals: true,
     passWithNoTests: true,
+    // All files share one SQLite database, which allows a single writer.
+    fileParallelism: false,
     globalSetup: ["./src/test/global-setup.ts"],
     setupFiles: ["./src/test/setup.ts"],
   },

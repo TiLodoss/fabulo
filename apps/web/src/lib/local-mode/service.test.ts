@@ -57,4 +57,16 @@ describe("local mode service", () => {
     const echoes = listed.players.filter((player) => player.username === "Echo");
     expect(echoes).toHaveLength(1);
   });
+  it("accepts many players joining at the same time", async () => {
+    const created = await createLocalRoom({ username: "Captain" });
+
+    await Promise.all(
+      Array.from({ length: 20 }, (_, index) =>
+        claimLocalUsername({ roomCode: created.roomCode, username: `Player ${index}` }),
+      ),
+    );
+
+    const listed = await listLocalRoomPlayers(created.roomCode);
+    expect(listed.players).toHaveLength(21);
+  });
 });
