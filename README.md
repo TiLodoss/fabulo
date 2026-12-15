@@ -547,16 +547,16 @@ smoke tests, rollback, backups and what to do when the health check fails.
 Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints/) for full details.
 Important decisions and open questions are recorded in [`docs/decisions.md`](./docs/decisions.md).
 
-| Sprint | Title                             | Status     |
-| ------ | --------------------------------- | ---------- |
-| 01     | Foundation and Monorepo           | ✅ Done    |
-| 02     | Anonymous Session and Game Room   | ✅ Done    |
-| 2.1    | End-to-End Integration Testing    | ✅ Done    |
-| 03     | Join Phase and Game Session Core  | ✅ Done    |
-| 04     | Writing Rounds and Voting         | ✅ Done    |
-| 05     | Generation and AI Illustrations   | ✅ Done    |
-| 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |
-| 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future  |
+| Sprint | Title                             | Status    |
+| ------ | --------------------------------- | --------- |
+| 01     | Foundation and Monorepo           | ✅ Done   |
+| 02     | Anonymous Session and Game Room   | ✅ Done   |
+| 2.1    | End-to-End Integration Testing    | ✅ Done   |
+| 03     | Join Phase and Game Session Core  | ✅ Done   |
+| 04     | Writing Rounds and Voting         | ✅ Done   |
+| 05     | Generation and AI Illustrations   | ✅ Done   |
+| 06     | Docker, GitHub CI/CD, and Release | ✅ Done   |
+| 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future |
 
 ---
 
