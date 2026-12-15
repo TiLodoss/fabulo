@@ -38,7 +38,7 @@ function RoundScreen({ session, game, round, receivedAt }: Props & { round: Roun
       <div style={styles.roundHeader}>
         {/* Announced on each change of round or phase; the countdown is not. */}
         <div role="status">
-          <h1 style={styles.cardTitle}>
+          <h1 style={styles.roundTitle}>
             Round {round.number} of {game.roundCount}: {PHASE_LABELS[round.phase]}
             {round.isPaused ? " (paused)" : ""}
           </h1>

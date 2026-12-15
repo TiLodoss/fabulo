@@ -181,6 +181,11 @@ export const styles = {
     borderBottom: "1px solid #d4e3dc",
     background: "rgba(255, 255, 255, 0.97)",
   },
+  roundTitle: {
+    margin: 0,
+    fontSize: "1.15rem",
+    fontFamily: "Space Grotesk, Manrope, sans-serif",
+  },
   countdown: {
     fontSize: "1.6rem",
     fontWeight: 700,
