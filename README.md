@@ -321,7 +321,9 @@ These endpoints require the session cookie of the room. They share the errors
 | `POST /api/local/rooms/:code/close` | Host            | `204`         |                                                                               |
 | `POST /api/local/rooms/:code/leave` | Anyone but host | `204`         | `409 HOST_CANNOT_LEAVE`                                                       |
 
-`ready` takes `{ "ready": true }` or `{ "ready": false }`; the other `POST` endpoints take no body.
+`ready` takes `{ "ready": true }` or `{ "ready": false }`. `start` takes optional settings:
+`{ "roundCount": 3, "writingSeconds": 120, "votingSeconds": 60 }` (1 to 10, 30 to 600 and 15 to 300;
+defaults shown), or `400 INVALID_BODY`. The other `POST` endpoints take no body.
 The state is:
 
 ```json
@@ -345,11 +347,13 @@ The state is:
       "isReady": true,
       "isOnline": true
     }
-  ]
+  ],
+  "game": null
 }
 ```
 
-- `status` is `OPEN` (lobby) or `IN_PROGRESS` (game started). Players can only join while it is `OPEN`.
+- `status` is `OPEN` (lobby), `IN_PROGRESS` or `FINISHED` (the story stays readable until the room expires or
+  is closed). Players can only join while it is `OPEN`. `game` is described below, and `null` in the lobby.
 - Clients poll the state every 1.5 seconds (`apps/web/src/lib/local-mode/queries.ts`). Each read also marks
   the caller as present: a player is online when seen in the last 15 seconds.
 - `canStart` follows the rule applied by `start`: at least `minPlayers` players, all ready except the host,
@@ -358,6 +362,63 @@ The state is:
 - `close` ends every session of the room. `leave` frees the username in the lobby; once the game has started,
   the player stays listed and only their session ends. Both clear the cookie of the caller.
 - A player whose room was closed, or who was removed, gets `401 LOCAL_SESSION_INVALID`.
+
+#### Game Endpoints
+
+A round goes through `WRITING`, `VOTING` and `RESULTS` (15 seconds). The access rules are the same as above.
+Each endpoint answers `200` with the whole state, `400 INVALID_BODY` for a malformed body, or
+`409 WRONG_PHASE` when the round or phase of the request is not the current one: read the state again.
+
+| Endpoint                                | Who           | Specific errors                                                                     |
+| --------------------------------------- | ------------- | ----------------------------------------------------------------------------------- |
+| `PUT /api/local/rooms/:code/submission` | Anyone inside | `400 INVALID_TEXT`, `409 ALREADY_SUBMITTED`, `409 GAME_PAUSED`                      |
+| `POST /api/local/rooms/:code/vote`      | Anyone inside | `404 SUBMISSION_NOT_FOUND`, `409 SELF_VOTE`, `409 ALREADY_VOTED`, `409 GAME_PAUSED` |
+| `POST /api/local/rooms/:code/control`   | Host          | `403 FORBIDDEN_ROLE`                                                                |
+
+- `submission` takes `{ "roundNumber": 1, "text": "Once", "final": false }`. It saves a draft, or the final text
+  with `final: true`. Texts are trimmed and limited to 500 characters.
+- `vote` takes `{ "roundNumber": 1, "submissionId": "submission-id" }`.
+- `control` takes `{ "action": "pause", "roundNumber": 1, "phase": "WRITING" }`, with the round and phase the
+  host is looking at. The other actions are `resume` and `skip`.
+- Sending the same final text or the same vote again during the phase is accepted.
+
+The `game` part of the state, here during a vote:
+
+```json
+{
+  "roundCount": 3,
+  "story": [{ "roundNumber": 1, "text": "Once upon a time", "author": "Nova" }],
+  "round": {
+    "number": 2,
+    "phase": "VOTING",
+    "remainingMs": 42000,
+    "isPaused": false,
+    "submittedCount": 2,
+    "expectedSubmissions": 2,
+    "votedCount": 0,
+    "expectedVotes": 2,
+    "mySubmission": { "text": "A dragon came", "isFinal": true },
+    "myVote": null,
+    "canVote": true,
+    "submissions": [
+      {
+        "id": "submission-id",
+        "text": "A dragon came",
+        "isMine": true,
+        "author": null,
+        "voteCount": null,
+        "isWinner": false
+      }
+    ]
+  }
+}
+```
+
+- `story` holds the winning texts, including the current round once its results are known. `round` is `null`
+  when the game is finished.
+- `submissions` is empty while writing, anonymous and sorted by text during the vote, and ranked with the
+  winner first in the results.
+- Counts only include the players still in the game.
 
 #### Resolve Current Session
 
@@ -414,7 +475,7 @@ Important decisions and open questions are recorded in [`docs/decisions.md`](./d
 | 02     | Anonymous Session and Game Room   | ✅ Done    |
 | 2.1    | End-to-End Integration Testing    | ✅ Done    |
 | 03     | Join Phase and Game Session Core  | ✅ Done    |
-| 04     | Writing Rounds and Voting         | 🔲 Planned |
+| 04     | Writing Rounds and Voting         | ✅ Done    |
 | 05     | Generation and AI Illustrations   | 🔲 Planned |
 | 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |
 | 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future  |

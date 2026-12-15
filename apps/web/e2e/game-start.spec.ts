@@ -15,7 +15,7 @@ const startButton = (page: Page) => page.getByRole("button", { name: "Start game
 const readyButton = (page: Page) => page.getByRole("button", { name: "I'm ready" });
 
 async function expectStarted(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Game started" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Round 1 of 3: Writing" })).toBeVisible();
   await expect(lobbyHeading(page)).toBeHidden();
 }
 

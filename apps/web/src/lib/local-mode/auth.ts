@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import type { LocalActor } from "./lobby";
+import type { LocalActor } from "./actor";
 import { LOCAL_MODE_SESSION_COOKIE } from "./cookie";
 import { normalizeRoomCode } from "./room-code";
 import { LocalModeError, resolveLocalSession } from "./service";

@@ -13,6 +13,7 @@ datasource db {
 enum RoomStatus {
   OPEN
   IN_PROGRESS
+  FINISHED
   CLOSED
   EXPIRED
 }
@@ -22,17 +23,27 @@ enum LocalSessionRole {
   PLAYER
 }
 
+enum RoundPhase {
+  WRITING
+  VOTING
+  RESULTS
+}
+
 model Room {
-  id         String         @id @default(cuid())
-  code       String         @unique
-  status     RoomStatus     @default(OPEN)
-  expiresAt  DateTime
-  startedAt  DateTime?
-  closedAt   DateTime?
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
-  players    Player[]
-  sessions   LocalSession[]
+  id             String         @id @default(cuid())
+  code           String         @unique
+  status         RoomStatus     @default(OPEN)
+  expiresAt      DateTime
+  startedAt      DateTime?
+  closedAt       DateTime?
+  roundCount     Int            @default(3)
+  writingSeconds Int            @default(120)
+  votingSeconds  Int            @default(60)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  players        Player[]
+  sessions       LocalSession[]
+  rounds         Round[]
 }
 
 model Player {
@@ -46,24 +57,74 @@ model Player {
   createdAt          DateTime       @default(now())
   room               Room           @relation(fields: [roomId], references: [id], onDelete: Cascade)
   sessions           LocalSession[]
+  submissions        Submission[]
+  votes              Vote[]
 
-  @@index([roomId])
   @@unique([roomId, usernameNormalized])
+  @@index([roomId])
 }
 
 model LocalSession {
-  id         String           @id @default(cuid())
-  roomId      String
-  playerId    String
-  role        LocalSessionRole
-  tokenId     String           @unique
-  expiresAt   DateTime
-  revokedAt   DateTime?
-  createdAt   DateTime         @default(now())
-  room        Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  player      Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  id        String           @id @default(cuid())
+  roomId    String
+  playerId  String
+  role      LocalSessionRole
+  tokenId   String           @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime         @default(now())
+  room      Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  player    Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([roomId])
   @@index([playerId])
   @@index([expiresAt])
+}
+
+model Round {
+  id                  String       @id @default(cuid())
+  roomId              String
+  number              Int
+  phase               RoundPhase   @default(WRITING)
+  // Exactly one of these two is set until the round is over: running or paused.
+  phaseEndsAt         DateTime?
+  pausedRemainingMs   Int?
+  winningSubmissionId String?      @unique
+  room                Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  winningSubmission   Submission?  @relation("WinningSubmission", fields: [winningSubmissionId], references: [id], onDelete: SetNull)
+  submissions         Submission[] @relation("RoundSubmissions")
+  votes               Vote[]
+
+  @@unique([roomId, number])
+}
+
+model Submission {
+  // Random id: it is shown during the vote and, unlike a cuid, does not reveal who wrote first.
+  id          String    @id @default(uuid())
+  roundId     String
+  playerId    String
+  text        String
+  // Null while the submission is a draft.
+  submittedAt DateTime?
+  round       Round     @relation("RoundSubmissions", fields: [roundId], references: [id], onDelete: Cascade)
+  player      Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  wonRound    Round?    @relation("WinningSubmission")
+  votes       Vote[]
+
+  @@unique([roundId, playerId])
+  @@index([playerId])
+}
+
+model Vote {
+  id           String     @id @default(cuid())
+  roundId      String
+  voterId      String
+  submissionId String
+  round        Round      @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  voter        Player     @relation(fields: [voterId], references: [id], onDelete: Cascade)
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, voterId])
+  @@index([voterId])
+  @@index([submissionId])
 }
