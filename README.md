@@ -547,7 +547,7 @@ Important decisions and open questions are recorded in [`docs/decisions.md`](./d
 | 2.1    | End-to-End Integration Testing    | ✅ Done    |
 | 03     | Join Phase and Game Session Core  | ✅ Done    |
 | 04     | Writing Rounds and Voting         | ✅ Done    |
-| 05     | Generation and AI Illustrations   | 🔲 Planned |
+| 05     | Generation and AI Illustrations   | ✅ Done    |
 | 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |
 | 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future  |
 
