@@ -1,0 +1,205 @@
+import Anthropic from "@anthropic-ai/sdk";
+import {
+  buildIllustrationPrompt,
+  buildStoryPrompt,
+  ILLUSTRATION_SYSTEM_PROMPT,
+  STORY_SYSTEM_PROMPT,
+} from "./prompts";
+import { extractSvg } from "./svg";
+import {
+  GenerationError,
+  type ComposedStory,
+  type Generated,
+  type GenerationErrorCode,
+  type StoryPiece,
+  type StoryProvider,
+} from "./types";
+
+export const DEFAULT_STORY_MODEL = "claude-opus-5-5";
+
+/** Attempts per call, transport errors and invalid outputs included. The SDK does not retry. */
+export const MAX_ATTEMPTS = 3;
+
+const MAX_RETRY_DELAY_MS = 10_000;
+
+type Options = {
+  apiKey: string;
+  model?: string;
+  /** Per attempt. */
+  timeoutMs?: { story: number; illustration: number };
+  /** For tests. */
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+const RETRYABLE: GenerationErrorCode[] = [
+  "INVALID_OUTPUT",
+  "TIMEOUT",
+  "NETWORK_ERROR",
+  "RATE_LIMITED",
+  "PROVIDER_ERROR",
+];
+
+const STORY_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string" },
+    sections: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { text: { type: "string" }, imagePrompt: { type: "string" } },
+        required: ["text", "imagePrompt"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["title", "sections"],
+  additionalProperties: false,
+};
+
+function toErrorCode(error: unknown): GenerationErrorCode {
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return "TIMEOUT";
+  if (error instanceof Anthropic.APIConnectionError) return "NETWORK_ERROR";
+  if (error instanceof Anthropic.RateLimitError) return "RATE_LIMITED";
+  if (error instanceof Anthropic.InternalServerError) return "PROVIDER_ERROR";
+  if (
+    error instanceof Anthropic.AuthenticationError ||
+    error instanceof Anthropic.PermissionDeniedError
+  ) {
+    return "AUTH_ERROR";
+  }
+  if (error instanceof Anthropic.APIError) return "REQUEST_REJECTED";
+  throw error;
+}
+
+function retryAfterMs(error: unknown): number | null {
+  const seconds = Number(error instanceof Anthropic.APIError && error.headers?.get("retry-after"));
+  return seconds > 0 ? Math.min(seconds * 1_000, MAX_RETRY_DELAY_MS) : null;
+}
+
+const isText = (value: unknown, max: number): value is string =>
+  typeof value === "string" && value.trim().length > 0 && value.length <= max;
+
+/** The composed story, if the answer has the expected shape: one section per piece. */
+export function parseStory(text: string, pieceCount: number): ComposedStory | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+
+  const { title, sections } = (value ?? {}) as { title?: unknown; sections?: unknown };
+
+  if (
+    !isText(title, 120) ||
+    !Array.isArray(sections) ||
+    sections.length !== pieceCount ||
+    !sections.every((section) => isText(section?.text, 2_000) && isText(section?.imagePrompt, 500))
+  ) {
+    return null;
+  }
+
+  return {
+    title: title.trim(),
+    sections: sections.map(({ text: sectionText, imagePrompt }) => ({
+      text: sectionText.trim(),
+      imagePrompt: imagePrompt.trim(),
+    })),
+  };
+}
+
+export function createClaudeProvider(options: Options): StoryProvider {
+  const model = options.model || DEFAULT_STORY_MODEL;
+  const timeoutMs = options.timeoutMs ?? { story: 90_000, illustration: 120_000 };
+  const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const client = new Anthropic({ apiKey: options.apiKey, maxRetries: 0, fetch: options.fetch });
+
+  /** One call, with up to MAX_ATTEMPTS attempts. A refusal is final: retrying would not help. */
+  async function generate<T>(
+    request: { system: string; prompt: string; effort: "low" | "medium"; json: boolean },
+    timeout: number,
+    parse: (text: string) => T | null,
+  ): Promise<Generated<T>> {
+    let inputTokens = 0;
+    let outputTokens = 0;
+
+    for (let attempt = 1; ; attempt += 1) {
+      let code: GenerationErrorCode = "INVALID_OUTPUT";
+      let delay = attempt * 1_000;
+
+      try {
+        const message = await client.beta.messages.create(
+          {
+            model,
+            max_tokens: 16_000,
+            system: request.system,
+            messages: [{ role: "user", content: request.prompt }],
+            output_config: {
+              effort: request.effort,
+              ...(request.json && { format: { type: "json_schema", schema: STORY_SCHEMA } }),
+            },
+            // A policy decline is retried server-side on the model Anthropic recommends.
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default",
+          },
+          { timeout },
+        );
+        inputTokens += message.usage.input_tokens;
+        outputTokens += message.usage.output_tokens;
+
+        if (message.stop_reason === "refusal") {
+          throw new GenerationError("REFUSED", attempt, inputTokens, outputTokens);
+        }
+
+        const text = message.content.flatMap((block) =>
+          block.type === "text" ? [block.text] : [],
+        );
+        const value = message.stop_reason === "max_tokens" ? null : parse(text.join(""));
+
+        if (value !== null) {
+          return { value, attempts: attempt, inputTokens, outputTokens };
+        }
+      } catch (error) {
+        if (error instanceof GenerationError) {
+          throw error;
+        }
+        code = toErrorCode(error);
+        delay = retryAfterMs(error) ?? delay;
+      }
+
+      if (!RETRYABLE.includes(code) || attempt >= MAX_ATTEMPTS) {
+        throw new GenerationError(code, attempt, inputTokens, outputTokens);
+      }
+      await sleep(delay);
+    }
+  }
+
+  return {
+    name: "claude",
+    model,
+    composeStory: (pieces: StoryPiece[]) =>
+      generate(
+        {
+          system: STORY_SYSTEM_PROMPT,
+          prompt: buildStoryPrompt(pieces),
+          effort: "low",
+          json: true,
+        },
+        timeoutMs.story,
+        (text) => parseStory(text, pieces.length),
+      ),
+    drawIllustration: (section) =>
+      generate(
+        {
+          system: ILLUSTRATION_SYSTEM_PROMPT,
+          prompt: buildIllustrationPrompt(section),
+          effort: "medium",
+          json: false,
+        },
+        timeoutMs.illustration,
+        extractSvg,
+      ),
+  };
+}

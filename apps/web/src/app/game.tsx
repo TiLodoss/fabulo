@@ -24,7 +24,11 @@ export function Game({ session, game, receivedAt }: Props) {
   return game.round ? (
     <RoundScreen session={session} game={game} round={game.round} receivedAt={receivedAt} />
   ) : (
-    <FinishedStory story={game.story} />
+    <FinishedStory
+      roomCode={session.roomCode}
+      game={game}
+      isHost={session.player.role === "HOST"}
+    />
   );
 }
 

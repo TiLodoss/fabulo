@@ -39,6 +39,43 @@ Generate the final collaborative story from winning round pieces and produce AI-
 - Build final story view with sectioned text and illustrations.
 - Add download/share export format for final story package.
 
+## Implementation notes
+
+- Two providers behind one interface (`apps/web/src/lib/story`): `offline` by default, with no network
+  (the winning pieces verbatim, a title from the start of the first one, decorative SVG landscapes derived
+  from a hash of each text), and `claude` when `ANTHROPIC_API_KEY` is set (model `FABULO_STORY_MODEL`,
+  default `claude-opus-5-5`). One vendor and one key cover the text and the illustrations.
+- Claude: one call composes the title and one section per piece with a structured output (content, order
+  and language kept, light smoothing, a scene description per section); one call per section draws an SVG.
+  Player texts are sent as JSON data inside tags, with `<` escaped, and the instructions say they are data.
+  Usernames and losing texts are never sent. Server-side fallback (`fallbacks: "default"`) is enabled.
+- Retries: at most 3 attempts per call in total (the SDK's own retries are off), on timeouts, network
+  errors, 429, 5xx and invalid or unsafe outputs, honouring `retry-after` up to 10 s. A refusal or another
+  4xx is final. A part that still fails is made offline (the dead letter) and keeps its error code, so every
+  game ends with a readable story and the state tells which parts are fallbacks.
+- Guardrails: the prompts ask for content suitable for all ages. Generated SVG is only kept if it is an
+  `<svg>` root under 100 KB without script, foreignObject, event handler, animation, doctype, `data:` or
+  `javascript:` URL, nor any reference outside the document. It is served from its own endpoint with
+  `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` and `nosniff`, and
+  the UI only shows it through `<img>`. No separate moderation call: the model's own safeguards and the
+  fallback cover it.
+- Persistence: `Story` (input = the winning pieces as JSON, created in the transaction that finishes the
+  room; status, attempts, lease, title, provider, model, error code, call count, tokens) and `StorySection`
+  (round, submission, author, text, scene description, SVG, illustration provider, attempts and error
+  code). A game without any winning piece gets a `DONE` story with no section: the state says `EMPTY`.
+- Orchestration without queue: a state read starts the job of a pending story, or of one whose lease
+  expired, in the background (a plain promise on the long-running server). A conditional update claims it,
+  a heartbeat renews the 60 s lease, and each part is saved as soon as it is made, so a run that dies only
+  loses its current part. Provider calls never happen inside a transaction (one SQLite connection).
+- Limits: 2 stories at a time per server, illustrations 3 at a time, and at most
+  `3 × (1 + sections) × 2` calls per game (enough for one retry by the host); past it, parts are made
+  offline with `CALL_CAP`.
+- Diagnostics: provider, model, attempts, duration, tokens and error code are logged per part and summed
+  on the story. Texts and keys are never logged.
+- The Claude provider was only tested with a mocked API (no key was available): success, refusal, invalid
+  JSON, unsafe SVG, truncated answer, timeouts, 429 with `retry-after`, 5xx, authentication error and
+  exhausted attempts. Its output quality and latency on real games remain to be checked.
+
 ## Acceptance Criteria
 
 - Final story is generated from stored winning pieces only.

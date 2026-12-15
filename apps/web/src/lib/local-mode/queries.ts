@@ -220,3 +220,10 @@ export function useControlRound(roomCode: string) {
       post<LocalRoomState>(`${roomPath(roomCode)}/control`, control),
   );
 }
+
+/** Generates again the parts of the final story that were made offline after a failure. */
+export function useRetryStory(roomCode: string) {
+  return useRoomMutation<void>(roomCode, () =>
+    post<LocalRoomState>(`${roomPath(roomCode)}/story/retry`),
+  );
+}

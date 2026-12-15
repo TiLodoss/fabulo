@@ -24,6 +24,7 @@
   - [Prerequisites](#prerequisites)
   - [Installation](#installation)
   - [Database Setup](#database-setup)
+  - [Story Generation](#story-generation)
 - [Development](#development)
 - [Testing](#testing)
 - [Local Mode API](#local-mode-api)
@@ -140,6 +141,29 @@ LOCAL_MODE_ROOM_TTL_MINUTES="240"
 # Set to "false" when production is reached over plain HTTP (see Docker).
 LOCAL_MODE_SECURE_COOKIES="false"
 ```
+
+### Story Generation
+
+When the game ends, the winning pieces become the final story, with one illustration per piece. It works
+offline by default: the story is the winning pieces as written, titled by the start of the first one, with
+decorative illustrations drawn from a hash of each text. Nothing leaves the server.
+
+To have Claude compose and illustrate the story, set in `apps/web/.env.local`:
+
+```env
+# Enables Claude. Without it, the offline generation is used.
+ANTHROPIC_API_KEY="sk-ant-..."
+
+# Optional. Default: claude-opus-5-5
+FABULO_STORY_MODEL="claude-opus-5-5"
+```
+
+With a key, once a game ends, the server sends Anthropic the winning texts only (never usernames,
+nor the texts that lost): one request composes the title and smooths the sections for continuity, then
+one request per section draws an SVG illustration from a short scene description and the section text.
+A refusal, an invalid or unsafe answer, or an unreachable API after 3 attempts falls back to the offline
+rendering of that part, and the host can retry those parts. The logs only record diagnostics (error
+code, attempts, model, duration, tokens), never texts or keys.
 
 ---
 
@@ -415,10 +439,54 @@ The `game` part of the state, here during a vote:
 ```
 
 - `story` holds the winning texts, including the current round once its results are known. `round` is `null`
-  when the game is finished.
+  when the game is finished, and `finalStory` is `null` until then.
 - `submissions` is empty while writing, anonymous and sorted by text during the vote, and ranked with the
   winner first in the results.
 - Counts only include the players still in the game.
+
+#### Final Story
+
+Once the game is `FINISHED`, the state reads generate the story in the background (see
+[Story Generation](#story-generation)) and `game.finalStory` shows it as it comes:
+
+```json
+{
+  "status": "READY",
+  "title": "The night bakery",
+  "provider": "claude",
+  "sections": [
+    {
+      "position": 1,
+      "roundNumber": 1,
+      "text": "Once upon a time, a baker never slept.",
+      "author": "Nova",
+      "imageUrl": "/api/local/rooms/AB12CD/illustrations/1?v=1797296949656",
+      "imageAlt": "A baker kneading dough under the moon",
+      "isFallback": false
+    }
+  ],
+  "exportUrl": "/api/local/rooms/AB12CD/story/export",
+  "canRetry": false
+}
+```
+
+- `status` is `GENERATING`, `READY`, or `EMPTY` when no round had a winner. `title`, `sections` and
+  `exportUrl` appear together once the text is written; each `imageUrl` stays `null` until its illustration
+  is drawn. Rounds without a winner have no section.
+- `provider` is `claude` or `offline`. `isFallback` marks a section that Claude failed to write or
+  illustrate, made offline instead. `canRetry` is only true for the host, with Claude configured.
+
+| Endpoint                                             | Who           | Success                     | Specific errors              |
+| ---------------------------------------------------- | ------------- | --------------------------- | ---------------------------- |
+| `GET /api/local/rooms/:code/illustrations/:position` | Anyone inside | `200` SVG image             | `404 ILLUSTRATION_NOT_FOUND` |
+| `GET /api/local/rooms/:code/story/export`            | Anyone inside | `200` HTML file to download | `409 STORY_NOT_READY`        |
+| `POST /api/local/rooms/:code/story/retry`            | Host          | `200` + state               | `409 RETRY_UNAVAILABLE`      |
+
+- Illustrations are only served as `image/svg+xml` with a Content-Security-Policy that blocks scripts and
+  any external resource; show them with `<img>`.
+- The export is one self-contained HTML file (illustrations inlined), readable offline.
+- `retry` generates the fallback parts again: the whole text if it failed, otherwise the failed
+  illustrations.
 
 #### Resolve Current Session
 
@@ -458,6 +526,9 @@ docker run -p 3000:3000 \
   fabulo
 ```
 
+Add `-e ANTHROPIC_API_KEY="sk-ant-..."` to generate the story with Claude (see
+[Story Generation](#story-generation)).
+
 Session cookies are `Secure` by default, so browsers only keep them over HTTPS. If players reach the
 container over plain HTTP on your local network (for example `http://192.168.1.20:3000`), add
 `-e LOCAL_MODE_SECURE_COOKIES="false"`. Keep the default when the app is served over HTTPS.
@@ -476,7 +547,7 @@ Important decisions and open questions are recorded in [`docs/decisions.md`](./d
 | 2.1    | End-to-End Integration Testing    | ✅ Done    |
 | 03     | Join Phase and Game Session Core  | ✅ Done    |
 | 04     | Writing Rounds and Voting         | ✅ Done    |
-| 05     | Generation and AI Illustrations   | 🔲 Planned |
+| 05     | Generation and AI Illustrations   | ✅ Done    |
 | 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |
 | 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future  |
 

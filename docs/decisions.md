@@ -18,6 +18,10 @@ These were decided by default to keep moving; they deserve a look.
    the LAN IP. Safari on iOS is the main gap.
 4. **Players removed after 2 minutes away from the lobby** (D-18). A phone locked for longer than that must
    rejoin. Lengthen the delay if this proves annoying at real parties.
+5. **Claude never called for real** (D-24). No API key was available: the Claude provider is only tested
+   against a mocked API. The quality of the stories and drawings, the waiting time (one call for the text,
+   then up to 10 drawings, 3 at a time) and the cost per game must be checked on a real game. The default
+   model is the most capable Opus; a faster, cheaper one may be enough (`FABULO_STORY_MODEL`).
 
 ## Process
 
@@ -181,23 +185,54 @@ indicator, and a save guaranteed to survive a tab being killed (`sendBeacon`).
 Rounds (1–10), writing time (30 s–10 min) and voting time (15 s–5 min) are picked from short preset lists
 in the lobby, defaults 3 rounds, 2 min and 1 min.
 
-## Sprint 05 — Story generation (planned)
+## Sprint 05 — Story generation
 
-### D-24 Offline by default, Claude when configured — Planned
+### D-24 Offline by default, Claude when configured — Applied
 
-Without an API key the game still ends with the story (the winning pieces in order) and decorative generated
-SVG illustrations, so a party without internet works. With `ANTHROPIC_API_KEY`, Claude composes the story
-(title, light smoothing for continuity) and draws one SVG illustration per section: one vendor and one key
-cover both needs (open question 2). Player texts are sent to Anthropic only in that case, which the README
-states. A refusal or an invalid output falls back to the offline rendering of that part.
+Without an API key the game still ends with the story: the winning pieces verbatim, titled by the start of
+the first one, with decorative SVG landscapes derived from a hash of each text, so a party without internet
+works. With `ANTHROPIC_API_KEY`, Claude (`claude-opus-5-5` by default, `FABULO_STORY_MODEL` to change it)
+composes the story with a structured output (title, light smoothing for continuity, a scene description per
+section) and draws one SVG per section: one vendor and one key cover both needs (D-29). Player texts are sent
+to Anthropic only in that case, which the README states. A refusal or an invalid output falls back to the
+offline rendering of that part, and the host can retry those parts.
 
-### D-25 SVG served safely — Planned
+### D-25 SVG served safely — Applied
 
-Generated SVG is validated (no script, no external reference, size limit) and served from its own endpoint as
-an image with a restrictive Content-Security-Policy; the UI only uses it through `<img>`.
+Generated SVG is only kept if it is an `<svg>` root under 100 KB without script, foreignObject, event
+handler, animation, doctype, `data:`/`javascript:` URL or reference outside the document. It is served from
+its own endpoint as `image/svg+xml` with `Content-Security-Policy: default-src 'none'; style-src
+'unsafe-inline'; sandbox` and `nosniff`; the UI only uses it through `<img>`, and the export inlines it as a
+data URI in `<img>`, in a page that allows no script. Validation is the second line of defence, the image
+context the first.
 
-### D-26 In-process generation job — Planned
+### D-26 In-process generation job — Applied
 
-No queue infrastructure: the story record is created when the game ends, a lease makes sure that one request
-runs the job, progress is saved after each part, and an expired lease lets the next request resume. Retries
-are bounded and a small global limit caps simultaneous generations (cost control).
+No queue infrastructure: the story record (with the winning pieces as its input) is created in the
+transaction that finishes the room. A state read starts its job as a plain promise on the long-running
+server (`after()` would not run outside a request, in tests). A conditional update claims it with a 60 s
+lease renewed by a heartbeat, each part is saved as soon as it is made, and an expired lease lets the next
+read resume the missing parts. At most 2 stories run at a time per server, illustrations 3 at a time.
+
+### D-29 Illustrations drawn by Claude as SVG — Applied
+
+Claude draws vector illustrations as text: no second vendor or key, nothing binary to store, the same
+format as the offline fallback, and an output that can be checked (D-25). They are simple and stylised; a
+raster image provider would look better (open question 2).
+
+### D-30 Bounded retries, then a dead letter — Applied
+
+Each call makes at most 3 attempts in total, the SDK's own retries being off so that they do not multiply:
+timeouts, network errors, 429 (honouring `retry-after` up to 10 s), 5xx and invalid or unsafe outputs are
+retried; a refusal or another 4xx is final. A part that still fails is made offline and keeps its error
+code: the game always ends with a readable story, and the state marks those parts (`isFallback`). A game
+can make at most `3 × (1 + sections) × 2` calls, enough for one retry by the host; past it, parts are made
+offline (`CALL_CAP`). Server-side fallback (`fallbacks: "default"`) lets Anthropic retry a policy decline
+on another model before it counts as a refusal.
+
+### D-31 Least data sent and logged — Applied
+
+Only the winning texts are sent to Anthropic, as JSON data that the instructions declare untrusted; never
+usernames nor losing texts. Logs and the story record keep diagnostics only: provider, model, attempts,
+duration, tokens, error code. No moderation call of its own: the prompts ask for content suitable for all
+ages, and a refusal falls back like any failure.

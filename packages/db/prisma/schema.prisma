@@ -29,6 +29,12 @@ enum RoundPhase {
   RESULTS
 }
 
+enum StoryStatus {
+  PENDING
+  RUNNING
+  DONE
+}
+
 model Room {
   id             String         @id @default(cuid())
   code           String         @unique
@@ -44,6 +50,7 @@ model Room {
   players        Player[]
   sessions       LocalSession[]
   rounds         Round[]
+  story          Story?
 }
 
 model Player {
@@ -127,4 +134,51 @@ model Vote {
   @@unique([roundId, voterId])
   @@index([voterId])
   @@index([submissionId])
+}
+
+// The final story of a finished room, generated from the winning pieces stored in `input`.
+// A part made by the offline provider with an error code is a fallback: the provider failed.
+model Story {
+  id           String         @id @default(cuid())
+  roomId       String         @unique
+  status       StoryStatus    @default(PENDING)
+  // Runs of the job; a run that dies leaves its lease to expire and the next one resumes.
+  attempts     Int            @default(0)
+  leaseUntil   DateTime?
+  // JSON: [{ roundNumber, submissionId, author, text }], in round order.
+  input        String
+  // Set with the sections, once the text is composed.
+  title        String?
+  provider     String?
+  model        String?
+  errorCode    String?
+  // Calls made to the provider for the whole story, illustrations included (capped).
+  callCount    Int            @default(0)
+  inputTokens  Int            @default(0)
+  outputTokens Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  finishedAt   DateTime?
+  room         Room           @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sections     StorySection[]
+}
+
+model StorySection {
+  id             String   @id @default(cuid())
+  storyId        String
+  position       Int
+  roundNumber    Int
+  submissionId   String
+  author         String
+  text           String
+  imagePrompt    String
+  // Null until the illustration is made.
+  svg            String?
+  imageProvider  String?
+  imageAttempts  Int      @default(0)
+  imageErrorCode String?
+  updatedAt      DateTime @updatedAt
+  story          Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, position])
 }
