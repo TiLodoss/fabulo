@@ -9,13 +9,12 @@ Status: **Applied** (in `main`), **In progress** (on a sprint branch) or **Plann
 
 These were decided by default to keep moving; they deserve a look.
 
-1. **Nothing is pushed.** Every sprint is merged into the local `main` only. The new CI jobs (formatting, E2E,
-   container smoke) have therefore never run on GitHub, nor have the Release and Promote workflows. Docker
-   was not available either: since sprint 06 the image has never been built, only its runtime layout was
-   reproduced and tested without Docker (D-32). Next steps: push `main` and make the `E2E` and
-   `Container Build & Smoke` checks required in the branch protection; push a first tag (`v0.1.0`) to
-   exercise the release; promote it to `staging` once the environments (reviewers, `APP_URL`) are set up.
-   The GHCR package is private by default: the host needs `docker login ghcr.io`, or the package made public.
+1. **Release not exercised yet.** `main` is pushed and its CI is green on GitHub, including the Docker image
+   build and its smoke test (after D-40). The Release and Promote workflows have never run. Next steps: make
+   the `E2E` and `Container Build & Smoke` checks required in the branch protection; push a first tag
+   (`v0.1.0`) to exercise the release; promote it to `staging` once the environments (reviewers, `APP_URL`)
+   are set up. The GHCR package is private by default: the host needs `docker login ghcr.io`, or the package
+   made public.
 2. **Illustrations drawn by Claude as SVG** (D-29). Simple and one vendor, but stylised. A raster image
    provider (OpenAI Images, Stability…) would look better at the cost of a second vendor and key.
 3. **No real phone tested.** Everything is tested in Chromium, including a 375px viewport and plain HTTP over
@@ -33,7 +32,7 @@ These were decided by default to keep moving; they deserve a look.
 
 Each sprint has its branch (`feature/sprint-XX-…`), atomic commits, and is merged with `--no-ff` into `main`
 once format, lint, typecheck, unit/integration tests, build and E2E pass locally. The previous sprints went
-through GitHub pull requests; pushing is left to the maintainer (open question 1).
+through GitHub pull requests; pushing is left to the maintainer, who approved pushing `main` after sprint 06.
 
 ### D-02 Sprint 2.1 before Sprint 03 — Applied
 
