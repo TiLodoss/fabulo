@@ -99,9 +99,10 @@ function VotingPhase({ roomCode, round }: { roomCode: string; round: RoundState 
             {submission.id === round.myVote ? (
               <span style={{ ...styles.tag, ...styles.positiveTag }}>Your vote</span>
             ) : null}
-            {round.canVote && !submission.isMine ? (
+            {/* Shown but disabled during a pause, so that the choice stays where it was. */}
+            {(round.canVote || (round.isPaused && !round.myVote)) && !submission.isMine ? (
               <Button
-                disabled={vote.isPending}
+                disabled={vote.isPending || round.isPaused}
                 onClick={() =>
                   vote.mutate({ roundNumber: round.number, submissionId: submission.id })
                 }
