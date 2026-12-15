@@ -145,13 +145,13 @@ The package existed but was unused. Queries poll the state, mutations write thei
 
 ## Sprint 04 — Rounds and voting
 
-### D-21 Lazy, server-authoritative round engine — Applied (backend), UI in progress
+### D-21 Lazy, server-authoritative round engine — Applied
 
 No background worker: reading the room state ends a phase whose deadline has passed, with a conditional
 update so that simultaneous polls end it once. Deadlines are server-side; clients only receive the remaining
 time.
 
-### D-22 Round rules — Applied (backend)
+### D-22 Round rules — Applied
 
 - A phase ends 2 s after its deadline (grace for requests sent just before), or as soon as nobody is left to
   wait for; players who left are never waited for. Results last 15 s.
@@ -164,10 +164,22 @@ time.
   results.
 - Pause, resume and skip are host actions, logged like start and close.
 
-### D-23 Finished games stay readable — Applied (backend)
+### D-23 Finished games stay readable — Applied
 
 A `FINISHED` room stays alive until it expires or the host closes it, so players can read the story. Playing
 again means creating a new room.
+
+### D-27 Drafts saved by the client, never lost at the deadline — Applied
+
+The draft is sent 800 ms after typing stops, one request at a time with only the latest text, and at once
+when one second is left or the page is hidden (the server accepts 2 s of grace). The countdown starts from
+the remaining time received with the state, so the phone clock never matters. Not yet done: a "draft saved"
+indicator, and a save guaranteed to survive a tab being killed (`sendBeacon`).
+
+### D-28 Game settings chosen by the host — Applied
+
+Rounds (1–10), writing time (30 s–10 min) and voting time (15 s–5 min) are picked from short preset lists
+in the lobby, defaults 3 rounds, 2 min and 1 min.
 
 ## Sprint 05 — Story generation (planned)
 
