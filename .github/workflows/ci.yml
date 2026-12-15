@@ -6,8 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   TURBO_TELEMETRY_DISABLED: 1
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
 
 jobs:
   quality:
@@ -16,12 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Before setup-node, so that its Yarn cache uses the Yarn version of package.json.
+      - name: Enable Corepack
+        run: corepack enable
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Enable Corepack
-        run: corepack enable
+          cache: yarn
 
       - name: Install dependencies
         run: yarn install --immutable
@@ -48,12 +54,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Enable Corepack
+        run: corepack enable
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Enable Corepack
-        run: corepack enable
+          cache: yarn
 
       - name: Install dependencies
         run: yarn install --immutable
@@ -75,9 +82,9 @@ jobs:
           retention-days: 7
 
   container:
-    name: Container Build
+    name: Container Build & Smoke
     runs-on: ubuntu-latest
-    needs: quality
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -88,7 +95,34 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: false
+          load: true
           tags: fabulo:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      # The smoke specs only use HTTP, but Playwright loads every spec file, and some import Prisma.
+      - name: Install dependencies
+        run: yarn install --immutable && yarn db:generate
+
+      - name: Install Chromium
+        run: yarn workspace @fabulo/web playwright install --with-deps --only-shell chromium
+
+      - name: Smoke test the image
+        run: scripts/smoke-image.sh fabulo:ci
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-container
+          path: apps/web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
