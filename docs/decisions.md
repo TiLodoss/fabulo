@@ -187,7 +187,7 @@ in the lobby, defaults 3 rounds, 2 min and 1 min.
 
 ## Sprint 05 — Story generation
 
-### D-24 Offline by default, Claude when configured — In progress
+### D-24 Offline by default, Claude when configured — Applied
 
 Without an API key the game still ends with the story: the winning pieces verbatim, titled by the start of
 the first one, with decorative SVG landscapes derived from a hash of each text, so a party without internet
@@ -197,7 +197,7 @@ section) and draws one SVG per section: one vendor and one key cover both needs 
 to Anthropic only in that case, which the README states. A refusal or an invalid output falls back to the
 offline rendering of that part, and the host can retry those parts.
 
-### D-25 SVG served safely — In progress
+### D-25 SVG served safely — Applied
 
 Generated SVG is only kept if it is an `<svg>` root under 100 KB without script, foreignObject, event
 handler, animation, doctype, `data:`/`javascript:` URL or reference outside the document. It is served from
@@ -206,7 +206,7 @@ its own endpoint as `image/svg+xml` with `Content-Security-Policy: default-src '
 data URI in `<img>`, in a page that allows no script. Validation is the second line of defence, the image
 context the first.
 
-### D-26 In-process generation job — In progress
+### D-26 In-process generation job — Applied
 
 No queue infrastructure: the story record (with the winning pieces as its input) is created in the
 transaction that finishes the room. A state read starts its job as a plain promise on the long-running
@@ -214,13 +214,13 @@ server (`after()` would not run outside a request, in tests). A conditional upda
 lease renewed by a heartbeat, each part is saved as soon as it is made, and an expired lease lets the next
 read resume the missing parts. At most 2 stories run at a time per server, illustrations 3 at a time.
 
-### D-29 Illustrations drawn by Claude as SVG — In progress
+### D-29 Illustrations drawn by Claude as SVG — Applied
 
 Claude draws vector illustrations as text: no second vendor or key, nothing binary to store, the same
 format as the offline fallback, and an output that can be checked (D-25). They are simple and stylised; a
 raster image provider would look better (open question 2).
 
-### D-30 Bounded retries, then a dead letter — In progress
+### D-30 Bounded retries, then a dead letter — Applied
 
 Each call makes at most 3 attempts in total, the SDK's own retries being off so that they do not multiply:
 timeouts, network errors, 429 (honouring `retry-after` up to 10 s), 5xx and invalid or unsafe outputs are
@@ -230,7 +230,7 @@ can make at most `3 × (1 + sections) × 2` calls, enough for one retry by the h
 offline (`CALL_CAP`). Server-side fallback (`fallbacks: "default"`) lets Anthropic retry a policy decline
 on another model before it counts as a refusal.
 
-### D-31 Least data sent and logged — In progress
+### D-31 Least data sent and logged — Applied
 
 Only the winning texts are sent to Anthropic, as JSON data that the instructions declare untrusted; never
 usernames nor losing texts. Logs and the story record keep diagnostics only: provider, model, attempts,
