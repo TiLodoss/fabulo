@@ -10,3 +10,7 @@ export function getStoryProvider(): StoryProvider {
     ? createClaudeProvider({ apiKey, model: process.env["FABULO_STORY_MODEL"] })
     : offlineProvider;
 }
+
+export function isClaudeConfigured(): boolean {
+  return Boolean(process.env["ANTHROPIC_API_KEY"]);
+}

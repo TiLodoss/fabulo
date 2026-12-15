@@ -10,12 +10,14 @@ import {
   rankSubmissions,
   type NextStep,
 } from "./round-rules";
+import { loadFinalStory, type FinalStory } from "@/lib/story/final-story";
+import type { StoryPiece } from "@/lib/story/types";
 import { LocalModeError } from "./service";
 
 const RESULTS_SECONDS = 15;
 export const MAX_TEXT_LENGTH = 500;
 
-type Db = Pick<typeof prisma, "room" | "round" | "submission" | "vote">;
+type Db = Pick<typeof prisma, "room" | "round" | "submission" | "vote" | "story">;
 
 type Round = NonNullable<Awaited<ReturnType<typeof loadRound>>>;
 
@@ -27,6 +29,8 @@ export type GameState = {
   story: Array<{ roundNumber: number; text: string; author: string }>;
   /** Null once the game is finished. */
   round: RoundState | null;
+  /** Once the game is finished: the generated story, completed progressively. */
+  finalStory: FinalStory | null;
 };
 
 export type RoundState = {
@@ -158,7 +162,44 @@ async function endPhase(db: Db, room: ActorRoom, round: Round, now: Date): Promi
 
   if (step.type === "FINISHED") {
     await db.room.update({ where: { id: room.id }, data: { status: "FINISHED" } });
+    // The story is generated from what is stored here, by the next state reads. Without any
+    // winning piece there is nothing to generate.
+    const pieces = await loadWinningPieces(db, room.id);
+    await db.story.create({
+      data: {
+        roomId: room.id,
+        input: JSON.stringify(pieces),
+        ...(pieces.length === 0 && { status: "DONE", finishedAt: now }),
+      },
+    });
   }
+}
+
+/** The winning pieces so far, in round order. */
+async function loadWinningPieces(db: Pick<Db, "round">, roomId: string): Promise<StoryPiece[]> {
+  const rounds = await db.round.findMany({
+    where: { roomId, winningSubmissionId: { not: null } },
+    orderBy: { number: "asc" },
+    select: {
+      number: true,
+      winningSubmission: {
+        select: { id: true, text: true, player: { select: { username: true } } },
+      },
+    },
+  });
+
+  return rounds.flatMap(({ number, winningSubmission: winner }) =>
+    winner
+      ? [
+          {
+            roundNumber: number,
+            submissionId: winner.id,
+            author: winner.player.username,
+            text: winner.text,
+          },
+        ]
+      : [],
+  );
 }
 
 /**
@@ -330,38 +371,20 @@ export async function toGameState({ room, round }: Game, now: Date): Promise<Gam
     return null;
   }
 
-  const usernames = new Map(room.players.map((player) => [player.id, player.username]));
-  const getAuthor = (playerId: string) => usernames.get(playerId) ?? "";
-
-  const wonRounds = await prisma.round.findMany({
-    where: { roomId: room.id, winningSubmissionId: { not: null } },
-    orderBy: { number: "asc" },
-    select: { number: true, winningSubmission: { select: { text: true, playerId: true } } },
-  });
+  const isFinished = room.status === "FINISHED";
+  const pieces = await loadWinningPieces(prisma, room.id);
 
   return {
     roundCount: room.roundCount,
-    story: wonRounds.flatMap(({ number, winningSubmission }) =>
-      winningSubmission
-        ? [
-            {
-              roundNumber: number,
-              text: winningSubmission.text,
-              author: getAuthor(winningSubmission.playerId),
-            },
-          ]
-        : [],
-    ),
-    round: room.status === "FINISHED" ? null : toRoundState(room, round, getAuthor, now),
+    story: pieces.map(({ roundNumber, text, author }) => ({ roundNumber, text, author })),
+    round: isFinished ? null : toRoundState(room, round, now),
+    finalStory: isFinished ? await loadFinalStory(room, room.actorPlayer.role === "HOST") : null,
   };
 }
 
-function toRoundState(
-  room: ActorRoom,
-  round: Round,
-  getAuthor: (playerId: string) => string,
-  now: Date,
-): RoundState {
+function toRoundState(room: ActorRoom, round: Round, now: Date): RoundState {
+  const usernames = new Map(room.players.map((player) => [player.id, player.username]));
+  const getAuthor = (playerId: string) => usernames.get(playerId) ?? "";
   const me = room.actorPlayer.id;
   const { phase, submissions } = round;
   const activeIds = getActivePlayerIds(room);

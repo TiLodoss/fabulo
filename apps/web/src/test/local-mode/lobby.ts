@@ -1,6 +1,7 @@
 import { prisma } from "@fabulo/db";
 import type { LocalActor } from "@/lib/local-mode/actor";
 import { setPlayerReady, startGame } from "@/lib/local-mode/lobby";
+import { controlRound, saveSubmission } from "@/lib/local-mode/rounds";
 import { claimLocalUsername, createLocalRoom } from "@/lib/local-mode/service";
 
 export type Member = LocalActor & { token: string };
@@ -56,4 +57,25 @@ export async function reachDeadline(roomCode: string, secondsAgo = 3): Promise<v
     where: { room: { code: roomCode }, phaseEndsAt: { not: null } },
     data: { phaseEndsAt: new Date(Date.now() - secondsAgo * 1_000) },
   });
+}
+
+/**
+ * A game of the host and one guest, played to the end. Each round, the host alone writes the given
+ * text, which wins without a vote; `null` leaves the round without a winner.
+ */
+export async function playGame(
+  texts: Array<string | null>,
+): Promise<{ roomCode: string; host: Member; guests: Member[] }> {
+  const game = await createGame(1, { roundCount: texts.length });
+
+  for (const [index, text] of texts.entries()) {
+    const roundNumber = index + 1;
+    if (text) {
+      await saveSubmission(game.host, { roundNumber, text, final: true });
+    }
+    await controlRound(game.host, { action: "skip", roundNumber, phase: "WRITING" });
+    await controlRound(game.host, { action: "skip", roundNumber, phase: "RESULTS" });
+  }
+
+  return game;
 }
