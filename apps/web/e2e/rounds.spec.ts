@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { prisma } from "@fabulo/db";
 import type { Page } from "@playwright/test";
 import { createRoom, expect, joinRoom, test } from "./fixtures";
@@ -50,6 +51,21 @@ async function saveDraft(page: Page, text: string): Promise<void> {
   );
   await editor(page).fill(text);
   await saved;
+}
+
+/** The finished story, once written and illustrated: every illustration is loaded. */
+async function expectFinalStory(page: Page, title: string, sections: string[]): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(page.getByRole("status")).toHaveText("The game is over.");
+  const items = page.getByRole("list", { name: "Story" }).getByRole("listitem");
+  await expect(items).toHaveText(sections);
+
+  const images = items.getByRole("img");
+  await expect(images).toHaveCount(sections.length);
+  for (const image of await images.all()) {
+    await expect(image).toHaveJSProperty("complete", true);
+    expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(400);
+  }
 }
 
 function textCard(page: Page, text: string) {
@@ -110,15 +126,23 @@ test("a complete game, from the first round to the final story", async ({ newPla
   await expect(phase(host, "Results")).toBeVisible();
   await host.getByRole("button", { name: "Show the story" }).click();
 
+  // Without an API key the story is generated offline: the winning pieces, illustrated.
   for (const page of [host, grace, linus]) {
-    await expect(page.getByRole("heading", { name: "The story" })).toBeVisible();
-    await expect(page.getByRole("listitem")).toHaveText([
+    await expectFinalStory(page, "Once upon a time", [
       "Once upon a time, a baker never slept.Grace",
       "The dragon became his apprentice.Linus",
     ]);
   }
   await expect(grace.getByRole("button", { name: "Leave" })).toBeVisible();
   await expect(host.getByRole("button", { name: "Close room" })).toBeVisible();
+
+  const download = grace.waitForEvent("download");
+  await grace.getByRole("link", { name: "Download the story" }).click();
+  const file = await (await download).path();
+  const html = readFileSync(file, "utf8");
+  expect(html).toContain("<h1>Once upon a time</h1>");
+  expect(html).toContain("The dragon became his apprentice.");
+  expect(html.match(/<img src="data:image\/svg\+xml;base64,/g)).toHaveLength(2);
 });
 
 test("a refresh keeps the draft while writing, and the vote while voting", async ({
