@@ -60,22 +60,27 @@ export async function reachDeadline(roomCode: string, secondsAgo = 3): Promise<v
 }
 
 /**
- * A game of the host and one guest, played to the end. Each round, the host alone writes the given
- * text, which wins without a vote; `null` leaves the round without a winner.
+ * Plays the game of a ready lobby to the end. Each round, the host alone writes the given text,
+ * which wins without a vote; `null` leaves the round without a winner.
  */
-export async function playGame(
-  texts: Array<string | null>,
-): Promise<{ roomCode: string; host: Member; guests: Member[] }> {
-  const game = await createGame(1, { roundCount: texts.length });
+export async function playRounds(host: Member, texts: Array<string | null>): Promise<void> {
+  await startGame(host, { roundCount: texts.length });
 
   for (const [index, text] of texts.entries()) {
     const roundNumber = index + 1;
     if (text) {
-      await saveSubmission(game.host, { roundNumber, text, final: true });
+      await saveSubmission(host, { roundNumber, text, final: true });
     }
-    await controlRound(game.host, { action: "skip", roundNumber, phase: "WRITING" });
-    await controlRound(game.host, { action: "skip", roundNumber, phase: "RESULTS" });
+    await controlRound(host, { action: "skip", roundNumber, phase: "WRITING" });
+    await controlRound(host, { action: "skip", roundNumber, phase: "RESULTS" });
   }
+}
 
-  return game;
+/** A game of the host and one guest, played to the end (see playRounds). */
+export async function playGame(
+  texts: Array<string | null>,
+): Promise<{ roomCode: string; host: Member; guests: Member[] }> {
+  const { roomCode, host, guest } = await createReadyLobby();
+  await playRounds(host, texts);
+  return { roomCode, host, guests: [guest] };
 }
