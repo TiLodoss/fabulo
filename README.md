@@ -27,6 +27,7 @@
   - [Story Generation](#story-generation)
 - [Development](#development)
 - [Testing](#testing)
+- [Testing Everything Locally](#testing-everything-locally)
 - [Local Mode API](#local-mode-api)
 - [Docker and Release](#docker-and-release)
 - [Roadmap](#roadmap)
@@ -235,6 +236,110 @@ When a test fails, open the trace: `yarn workspace @fabulo/web playwright show-r
 report is attached to the run as the `playwright-report` artifact. CI retries a failed test once; a
 test that passes on retry is reported as flaky and must be fixed, not ignored. Reproduce it with
 `yarn test:e2e -g "test title" --repeat-each=20`.
+
+---
+
+## Testing Everything Locally
+
+A walkthrough to check the whole project on your machine before a release. Step 1 runs the same checks as
+the CI; the next steps cover what only a person can judge. Commands run from the repository root.
+
+### 1. Run the CI Checks
+
+```bash
+corepack enable
+yarn install
+yarn db:generate
+
+# Once: install the browser used by the E2E tests
+yarn workspace @fabulo/web playwright install chromium
+
+yarn format:check
+yarn lint
+yarn typecheck
+yarn test       # unit and integration tests
+yarn test:e2e   # builds the app, then runs the browser tests
+```
+
+These checks create their own temporary databases: your development database is never used. If Chromium
+does not start because system libraries are missing, install them with
+`yarn workspace @fabulo/web playwright install --with-deps chromium` (asks for `sudo`).
+
+### 2. Play a Game in the Browser
+
+Set up the database once (see [Database Setup](#database-setup)), then run `yarn dev` and open
+[http://localhost:3000](http://localhost:3000).
+
+Each player is a session cookie, so each one needs a separate cookie store: a normal window, a private
+window, another browser or another browser profile. All the private windows of a browser share their
+cookies, so they count as a single player.
+
+For a short game, choose 1 round, 30 seconds of writing and 15 seconds of voting in the lobby. Then check
+that:
+
+- the host creates a room, and other players join with the code or the share link shown in the lobby;
+- the game can start only once every player except the host is ready;
+- a text being written survives a page reload (drafts are saved as you type);
+- the vote is anonymous, and nobody can vote for their own text;
+- the results show the winner, and the host can pause, resume and skip a phase;
+- after the last round, the final story appears with its illustrations, and "Download the story" saves an
+  HTML file that opens offline;
+- "Close room" sends every player back to the home page, with a message.
+
+### 3. Play on Phones
+
+Phones on the same Wi-Fi network can join the development server: open `http://<computer-ip>:3000` on
+them, where `<computer-ip>` is the local network address of the computer (for example `192.168.1.20`).
+Open the app through that address on the computer too, so that the share link points to it. In development
+the cookies work over plain HTTP; Safari on iOS is the browser most worth trying.
+
+On Windows with WSL 2, the address printed by Next.js is internal to WSL and phones cannot reach it. Enable
+[mirrored networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking) so that
+the app answers on the Windows address, and allow port 3000 in the Windows firewall.
+
+### 4. Generate the Story with Claude
+
+Add `ANTHROPIC_API_KEY` to `apps/web/.env.local` (see [Story Generation](#story-generation)), restart
+`yarn dev`, and play a game to the end. The story should be rewritten as one text, with drawings that match
+each section. The server logs one `Story part generated` line for the text, then one per illustration, with
+the duration and tokens used; `Story part made offline` means Claude failed for that part. A game costs one
+call for the text and one per section; set `FABULO_STORY_MODEL` to compare a cheaper model. Without the key,
+the offline story is used.
+
+### 5. Test the Docker Image
+
+Requires [Docker](https://docs.docker.com/get-docker/) (on Windows, Docker Desktop with WSL integration).
+Build the image, then run the same smoke test as the CI: it starts the container on a new volume, waits for
+the health check, runs the `@smoke` specs against it, then checks that it stops cleanly and starts again.
+
+```bash
+docker build -t fabulo --build-arg APP_VERSION=local .
+scripts/smoke-image.sh fabulo   # uses port 3000; set SMOKE_PORT to use another one
+```
+
+To run it the way the host does, with [`docker-compose.yml`](./docker-compose.yml), give the local image
+the name the compose file expects and create the settings file (ignored by git):
+
+```bash
+docker tag fabulo ghcr.io/tilodoss/fabulo:local
+cp .env.example fabulo.env
+# In fabulo.env: set LOCAL_MODE_TOKEN_SECRET (openssl rand -base64 32), and
+# LOCAL_MODE_SECURE_COOKIES=false to play over plain HTTP.
+
+FABULO_TAG=local docker compose up -d
+curl http://localhost:3000/api/health    # {"status":"ok","database":"ok","version":"local",...}
+
+# The post-deploy smoke tests, against the running container
+E2E_BASE_URL=http://localhost:3000 yarn workspace @fabulo/web test:e2e
+
+docker compose down      # add -v to delete the database volume too
+```
+
+The container is a production server, so you can also play on it from phones (step 3), as the players of a
+real party would.
+
+The Release and Promote workflows only run on GitHub. The [release runbook](./docs/release.md) describes
+how to use them.
 
 ---
 
