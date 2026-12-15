@@ -58,6 +58,9 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV DATABASE_URL="file:/data/fabulo.db"
+# Set by the release workflow, reported by /api/health.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 
 # The first checks run every 2s during the start period, then every 30s. Shell form for $PORT.
 # hadolint ignore=DL3025
