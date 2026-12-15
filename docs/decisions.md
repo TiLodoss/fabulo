@@ -307,3 +307,10 @@ id, never the signed token; Prisma logs queries in development only, errors othe
 secret but the automatic `GITHUB_TOKEN`, passed to actions or as `GH_TOKEN`, never printed; the smoke tests
 use a dummy secret; the entrypoint does not trace its commands. The runbook documents which settings are
 secrets (`docs/release.md`).
+
+### D-40 CI runners pinned to Ubuntu 24.04 — Applied
+
+The first CI run on GitHub failed at "Install Chromium": `ubuntu-latest` now points to Ubuntu 26.04, which
+Playwright 1.57 does not support. Every workflow job runs on `ubuntu-24.04` instead, a supported image, rather
+than upgrading Playwright (pinned so that the local Chromium cache keeps working). Revisit when upgrading
+Playwright.
