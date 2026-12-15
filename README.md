@@ -474,7 +474,7 @@ Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints
 | 02     | Anonymous Session and Game Room   | ✅ Done    |
 | 2.1    | End-to-End Integration Testing    | ✅ Done    |
 | 03     | Join Phase and Game Session Core  | ✅ Done    |
-| 04     | Writing Rounds and Voting         | 🔲 Planned |
+| 04     | Writing Rounds and Voting         | ✅ Done    |
 | 05     | Generation and AI Illustrations   | 🔲 Planned |
 | 06     | Docker, GitHub CI/CD, and Release | 🔲 Planned |
 | 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future  |
