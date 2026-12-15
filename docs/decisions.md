@@ -9,9 +9,13 @@ Status: **Applied** (in `main`), **In progress** (on a sprint branch) or **Plann
 
 These were decided by default to keep moving; they deserve a look.
 
-1. **Nothing is pushed.** Every sprint is merged into the local `main` only. The new CI jobs (formatting, E2E)
-   have therefore never run on GitHub. Pushing `main` is the next step, then making the `E2E` check required
-   in the branch protection so that it blocks merges.
+1. **Nothing is pushed.** Every sprint is merged into the local `main` only. The new CI jobs (formatting, E2E,
+   container smoke) have therefore never run on GitHub, nor have the Release and Promote workflows. Docker
+   was not available either: since sprint 06 the image has never been built, only its runtime layout was
+   reproduced and tested without Docker (D-32). Next steps: push `main` and make the `E2E` and
+   `Container Build & Smoke` checks required in the branch protection; push a first tag (`v0.1.0`) to
+   exercise the release; promote it to `staging` once the environments (reviewers, `APP_URL`) are set up.
+   The GHCR package is private by default: the host needs `docker login ghcr.io`, or the package made public.
 2. **Illustrations drawn by Claude as SVG** (D-29). Simple and one vendor, but stylised. A raster image
    provider (OpenAI Images, Stability…) would look better at the cost of a second vendor and key.
 3. **No real phone tested.** Everything is tested in Chromium, including a 375px viewport and plain HTTP over
@@ -47,7 +51,8 @@ share files. Every sub-agent report is checked (diff review and re-run of all ch
 
 `LOCAL_MODE_TOKEN_SECRET` was checked when the module was imported, which broke `next build` (and the Docker
 job of the CI) since the build imports every route. It is now read on use, and `instrumentation.ts` checks it
-once at server start, so a production server without it still fails fast with a clear message.
+once at server start and logs a clear message. Next.js keeps serving errors after that, so the container
+entrypoint is what actually refuses to start without it (D-33).
 
 ### D-05 One database path convention — Applied
 
@@ -236,3 +241,69 @@ Only the winning texts are sent to Anthropic, as JSON data that the instructions
 usernames nor losing texts. Logs and the story record keep diagnostics only: provider, model, attempts,
 duration, tokens, error code. No moderation call of its own: the prompts ask for content suitable for all
 ages, and a refusal falls back like any failure.
+
+## Sprint 06 — Docker, CI/CD and release
+
+### D-32 Migrations applied by the container at startup — Applied
+
+A small entrypoint runs `prisma migrate deploy` on the database of the `/data` volume, then `exec`s the
+server, which becomes PID 1 and exits with status 0 within milliseconds of a `SIGTERM`. The Prisma CLI is the
+installed package and its dependencies, copied from the builder: the exact version, no download at runtime
+(`npx` would fetch the latest), no migration logic of our own. It costs about 160 MB uncompressed, which was
+not worth pruning. Prisma creates a missing database file and directory. Without Docker, the runtime layout
+was reproduced as the Dockerfile copies it and run with Node 22: migrations, idempotent restart, smoke tests,
+`SIGTERM`, missing secret and unwritable volume all behave. What only CI can check is Alpine itself (musl
+engines, OpenSSL, busybox): `openssl` is installed as Prisma requires on Alpine.
+
+### D-33 Secret checked by the entrypoint — Applied
+
+Found while testing: when `instrumentation.ts` throws, Next.js logs the error and keeps serving 500s, so the
+fail-fast of D-04 never stopped the server. The entrypoint now exits with a clear message when
+`LOCAL_MODE_TOKEN_SECRET` is missing, before migrating, so the container stops instead of running broken.
+
+### D-34 Health endpoint checks the database — Applied
+
+`/api/health` runs `SELECT 1` and answers 503 with `database: error` when SQLite fails; it also reports
+`version` (`APP_VERSION`, set by the release build). The image `HEALTHCHECK` calls it with busybox `wget`,
+every 2 s during the start period, then every 30 s. The server runs as uid 1001, `/data` being its only
+writable volume.
+
+### D-35 Smoke tests are the `@smoke` specs — Applied
+
+With `E2E_BASE_URL`, Playwright starts no server and only runs the `@smoke` specs, which use HTTP only and
+create one room per run (idempotent; the room expires). The other specs prepare states in the local database,
+so they never run against a deployment. Playwright still loads every spec file, hence `db:generate` before
+it, but no database is opened. `yarn test:e2e:smoke` builds the app first, so deployments are tested with
+`yarn workspace @fabulo/web test:e2e`. `scripts/smoke-image.sh`, shared by CI and the release, starts an
+image with a test secret and a fresh volume, waits until it is healthy, runs the specs, then checks a clean
+`SIGTERM` exit and a restart on the same volume, and prints the container logs on failure.
+
+### D-36 Parallel CI with Yarn cache — Applied
+
+Quality, E2E and container jobs run in parallel: the container job no longer waits for quality. The Yarn
+cache comes from `setup-node`, with Corepack enabled before it so that it sees Yarn 4, not Yarn 1.
+
+### D-37 Version tag only after the smoke tests — Applied
+
+On a `vX.Y.Z` tag the image is pushed by digest only, pulled back and smoke tested, then tagged `X.Y.Z` and
+`sha-<commit>`, and only then is the GitHub release created with generated notes. A failed release leaves
+an untagged image that nothing can promote. The full E2E suite is not run again: the tagged commit passed it
+on `main`. Permissions: `contents: write` and `packages: write` on that job only.
+
+### D-38 Promotion by retagging, deployment by the operator — Applied
+
+The Promote workflow points `:staging` or `:production` to a version with `docker buildx imagetools create`
+(no rebuild), in the GitHub environment of that name, so approvals are set in the repository settings.
+Rollback is the promotion of the previous version, plus a restore of the backup when a migration is rolled
+back, since migrations are forward-only. The host is the operator's: a minimal `docker-compose.yml` pulls
+the environment tag. As the workflow cannot deploy, with an `APP_URL` it waits up to 15 minutes until
+`/api/health` reports the promoted version, then runs the smoke tests; without it, the summary says that
+nothing was tested. No Kubernetes, Watchtower nor cloud provider.
+
+### D-39 No secret in logs — Applied
+
+Audited: the application logs only identifiers, codes and diagnostics (D-31); session lookups use the token
+id, never the signed token; Prisma logs queries in development only, errors otherwise. The workflows use no
+secret but the automatic `GITHUB_TOKEN`, passed to actions or as `GH_TOKEN`, never printed; the smoke tests
+use a dummy secret; the entrypoint does not trace its commands. The runbook documents which settings are
+secrets (`docs/release.md`).

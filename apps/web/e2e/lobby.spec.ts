@@ -3,7 +3,7 @@ import { createRoom, expect, expectLobby, joinRoom, lobbyHeading, test } from ".
 test("app boots and reports healthy", { tag: "@smoke" }, async ({ newPlayer, request }) => {
   const health = await request.get("/api/health");
   expect(health.status()).toBe(200);
-  expect(await health.json()).toMatchObject({ status: "ok" });
+  expect(await health.json()).toMatchObject({ status: "ok", database: "ok" });
 
   await newPlayer();
 });

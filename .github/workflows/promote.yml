@@ -1,0 +1,114 @@
+name: Promote
+
+# Points ghcr.io/<owner>/fabulo:<environment> to a released version, without rebuilding. The host then
+# pulls it (docker compose pull && docker compose up -d). Rollback: promote the previous version.
+# Approvals are set on the GitHub environments (Settings > Environments). See docs/release.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version (for example 1.2.0)
+        required: true
+        type: string
+      environment:
+        description: Environment
+        required: true
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
+jobs:
+  promote:
+    name: Promote ${{ inputs.version }} to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      packages: write # retag the image on GHCR
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Image and version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version=${INPUT_VERSION#v}
+          if [[ ! $version =~ ^[0-9A-Za-z][0-9A-Za-z._-]{0,127}$ ]]; then
+            echo "::error::Invalid version: $version"
+            exit 1
+          fi
+          {
+            echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fabulo"
+            echo "VERSION=$version"
+          } >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Only versions that passed the smoke tests of the release workflow have a version tag.
+      - name: Point the environment tag to the version
+        run: |
+          docker buildx imagetools create --tag "$IMAGE:$ENVIRONMENT" "$IMAGE:$VERSION"
+          echo "\`$IMAGE:$ENVIRONMENT\` now points to \`$IMAGE:$VERSION\`." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: No deployment to check
+        if: vars.APP_URL == ''
+        run: |
+          echo "No \`APP_URL\` variable in the $ENVIRONMENT environment: the deployment was not smoke tested." \
+            "Deploy on the host, then run the smoke tests by hand (docs/release.md)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait until the deployment runs the version
+        if: vars.APP_URL != ''
+        timeout-minutes: 15
+        run: |
+          echo "Waiting until $APP_URL runs $VERSION: on the host, run docker compose pull && docker compose up -d"
+          until [ "$(curl -fsS "${APP_URL%/}/api/health" | jq -r .version)" = "$VERSION" ]; do
+            sleep 10
+          done
+
+      - uses: actions/checkout@v4
+        if: vars.APP_URL != ''
+
+      - name: Enable Corepack
+        if: vars.APP_URL != ''
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        if: vars.APP_URL != ''
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        if: vars.APP_URL != ''
+        run: yarn install --immutable && yarn db:generate
+
+      - name: Install Chromium
+        if: vars.APP_URL != ''
+        run: yarn workspace @fabulo/web playwright install --with-deps --only-shell chromium
+
+      - name: Smoke test the deployment
+        if: vars.APP_URL != ''
+        env:
+          E2E_BASE_URL: ${{ vars.APP_URL }}
+        run: |
+          yarn workspace @fabulo/web test:e2e
+          echo "Smoke tests passed against $APP_URL ($VERSION)." >> "$GITHUB_STEP_SUMMARY"
