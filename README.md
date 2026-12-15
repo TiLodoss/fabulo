@@ -406,6 +406,7 @@ container over plain HTTP on your local network (for example `http://192.168.1.2
 ## Roadmap
 
 Delivery is organized into ordered sprints. See [`docs/sprints/`](./docs/sprints/) for full details.
+Important decisions and open questions are recorded in [`docs/decisions.md`](./docs/decisions.md).
 
 | Sprint | Title                             | Status     |
 | ------ | --------------------------------- | ---------- |
