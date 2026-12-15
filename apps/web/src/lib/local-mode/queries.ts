@@ -1,5 +1,6 @@
 import { queryKeys, useMutation, useQuery, useQueryClient } from "@fabulo/query";
-import type { LocalRoomState } from "./lobby";
+import type { RoundPhase } from "@fabulo/db";
+import type { GameSettings, LocalRoomState } from "./lobby";
 import type { LocalModeRole } from "./token";
 
 const POLL_INTERVAL_MS = 1_500;
@@ -43,9 +44,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
-function post<T>(path: string, body?: object): Promise<T> {
+function post<T>(path: string, body?: object, method = "POST"): Promise<T> {
   return api(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
@@ -140,44 +141,82 @@ export function useExitRoom({ roomCode, player }: LocalSession) {
   });
 }
 
-export function useStartGame(roomCode: string) {
+/**
+ * A mutation answered with the new room state, shown at once. On error the state is read again,
+ * which undoes an optimistic change and catches up with a phase that ended meanwhile.
+ */
+function useRoomMutation<TVariables>(
+  roomCode: string,
+  request: (variables: TVariables) => Promise<LocalRoomState>,
+  optimistic?: (room: LocalRoomState, variables: TVariables) => LocalRoomState,
+) {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.local.room(roomCode);
 
   return useMutation({
-    mutationFn: () => post<LocalRoomState>(`${roomPath(roomCode)}/start`),
+    mutationFn: request,
+    onMutate: async (variables) => {
+      if (optimistic) {
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData<LocalRoomState>(
+          queryKey,
+          (room) => room && optimistic(room, variables),
+        );
+      }
+    },
     onSuccess: async (room) => {
-      // A poll sent before the start would bring the lobby back for a moment.
+      // A poll sent before the change would bring the previous state back for a moment.
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, room);
     },
+    onError: () => queryClient.invalidateQueries({ queryKey }),
   });
 }
 
-export function useSetReady({ roomCode, player }: LocalSession) {
-  const queryClient = useQueryClient();
-  const queryKey = queryKeys.local.room(roomCode);
+/** The message to show for a failed request, if any. */
+export function errorMessage(error: Error | null): string | undefined {
+  // The phase ended before the request arrived: the state read again tells what comes next.
+  return error instanceof ApiError && error.code === "WRONG_PHASE" ? undefined : error?.message;
+}
 
-  return useMutation({
-    mutationFn: (ready: boolean) => post<LocalRoomState>(`${roomPath(roomCode)}/ready`, { ready }),
-    onMutate: async (ready) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<LocalRoomState>(
-        queryKey,
-        (room) =>
-          room && {
-            ...room,
-            players: room.players.map((other) =>
-              other.id === player.id ? { ...other, isReady: ready } : other,
-            ),
-          },
-      );
-    },
-    onSuccess: async (room) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData(queryKey, room);
-    },
-    // Reloading the state undoes the optimistic change, whatever happened on the server.
-    onError: () => queryClient.invalidateQueries({ queryKey }),
-  });
+export function useStartGame(roomCode: string) {
+  return useRoomMutation(roomCode, (settings: GameSettings) =>
+    post<LocalRoomState>(`${roomPath(roomCode)}/start`, settings),
+  );
+}
+
+export function useSetReady({ roomCode, player }: LocalSession) {
+  return useRoomMutation(
+    roomCode,
+    (ready: boolean) => post<LocalRoomState>(`${roomPath(roomCode)}/ready`, { ready }),
+    (room, ready) => ({
+      ...room,
+      players: room.players.map((other) =>
+        other.id === player.id ? { ...other, isReady: ready } : other,
+      ),
+    }),
+  );
+}
+
+export function useSaveSubmission(roomCode: string) {
+  return useRoomMutation(
+    roomCode,
+    (submission: { roundNumber: number; text: string; final: boolean }) =>
+      post<LocalRoomState>(`${roomPath(roomCode)}/submission`, submission, "PUT"),
+  );
+}
+
+export function useVote(roomCode: string) {
+  return useRoomMutation(roomCode, (vote: { roundNumber: number; submissionId: string }) =>
+    post<LocalRoomState>(`${roomPath(roomCode)}/vote`, vote),
+  );
+}
+
+/** Carries the round and phase the host is looking at, so that a late click changes nothing. */
+export function useControlRound(roomCode: string) {
+  return useRoomMutation(
+    roomCode,
+    (control: { action: "pause" | "resume" | "skip"; roundNumber: number; phase: RoundPhase }) =>
+      post<LocalRoomState>(`${roomPath(roomCode)}/control`, control),
+  );
 }

@@ -1,6 +1,11 @@
 import { useState } from "react";
 import type { LocalRoomState } from "@/lib/local-mode/lobby";
-import { type LocalSession, useSetReady, useStartGame } from "@/lib/local-mode/queries";
+import {
+  type LocalSession,
+  errorMessage,
+  useSetReady,
+  useStartGame,
+} from "@/lib/local-mode/queries";
 import { styles } from "./styles";
 import { Button, ErrorMessage } from "./ui";
 
@@ -81,16 +86,55 @@ function PlayerList({ players, myId }: { players: LocalRoomState["players"]; myI
   );
 }
 
+const SETTINGS = [
+  { name: "roundCount", label: "Rounds", options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  { name: "writingSeconds", label: "Writing time", options: [30, 60, 90, 120, 180, 300, 600] },
+  { name: "votingSeconds", label: "Voting time", options: [15, 30, 45, 60, 90, 120, 180, 300] },
+] as const;
+
+const DEFAULT_SETTINGS = { roundCount: 3, writingSeconds: 120, votingSeconds: 60 };
+
+function formatOption(name: (typeof SETTINGS)[number]["name"], value: number): string {
+  if (name === "roundCount") {
+    return String(value);
+  }
+
+  return value < 60 ? `${value} s` : `${value / 60} min`.replace(".5 min", " min 30 s");
+}
+
 function HostControls({ room }: { room: LocalRoomState }) {
   const startGame = useStartGame(room.roomCode);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
 
   return (
     <>
-      <ErrorMessage message={startGame.error?.message} />
+      <ErrorMessage message={errorMessage(startGame.error)} />
+      <fieldset style={styles.settings}>
+        <legend style={styles.legend}>Game settings</legend>
+        {SETTINGS.map(({ name, label, options }) => (
+          <label key={name} style={styles.label}>
+            {label}
+            <select
+              style={styles.input}
+              value={settings[name]}
+              onChange={(event) => setSettings({ ...settings, [name]: Number(event.target.value) })}
+            >
+              {options.map((value) => (
+                <option key={value} value={value}>
+                  {formatOption(name, value)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </fieldset>
       <p style={styles.caption} role="status">
         {room.canStart ? "Everyone is ready." : getWaitingReason(room)}
       </p>
-      <Button disabled={!room.canStart || startGame.isPending} onClick={() => startGame.mutate()}>
+      <Button
+        disabled={!room.canStart || startGame.isPending}
+        onClick={() => startGame.mutate(settings)}
+      >
         Start game
       </Button>
     </>
@@ -111,7 +155,7 @@ function PlayerControls({ session, room }: { session: LocalSession; room: LocalR
 
   return (
     <>
-      <ErrorMessage message={setReady.error?.message} />
+      <ErrorMessage message={errorMessage(setReady.error)} />
       <p style={styles.caption} role="status">
         {isReady ? "Waiting for the host to start the game." : "Tell the host when you are ready."}
       </p>

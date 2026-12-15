@@ -1,4 +1,9 @@
-import { type LocalSession, useExitRoom, useRoomState } from "@/lib/local-mode/queries";
+import {
+  type LocalSession,
+  errorMessage,
+  useExitRoom,
+  useRoomState,
+} from "@/lib/local-mode/queries";
 import { Lobby } from "./lobby";
 import { styles } from "./styles";
 import { Button, ErrorMessage } from "./ui";
@@ -24,7 +29,7 @@ export function Room({ session }: { session: LocalSession }) {
 
   return (
     <div style={styles.room}>
-      <ErrorMessage message={exitRoom.error?.message} />
+      <ErrorMessage message={errorMessage(exitRoom.error)} />
       <section style={styles.card}>
         {hasStarted ? <GameStarted session={session} /> : <Lobby session={session} room={room} />}
         <Button secondary disabled={exitRoom.isPending} onClick={handleExit}>
