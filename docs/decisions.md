@@ -51,7 +51,8 @@ share files. Every sub-agent report is checked (diff review and re-run of all ch
 
 `LOCAL_MODE_TOKEN_SECRET` was checked when the module was imported, which broke `next build` (and the Docker
 job of the CI) since the build imports every route. It is now read on use, and `instrumentation.ts` checks it
-once at server start, so a production server without it still fails fast with a clear message.
+once at server start and logs a clear message. Next.js keeps serving errors after that, so the container
+entrypoint is what actually refuses to start without it (D-33).
 
 ### D-05 One database path convention — Applied
 
@@ -243,7 +244,7 @@ ages, and a refusal falls back like any failure.
 
 ## Sprint 06 — Docker, CI/CD and release
 
-### D-32 Migrations applied by the container at startup — In progress
+### D-32 Migrations applied by the container at startup — Applied
 
 A small entrypoint runs `prisma migrate deploy` on the database of the `/data` volume, then `exec`s the
 server, which becomes PID 1 and exits with status 0 within milliseconds of a `SIGTERM`. The Prisma CLI is the
@@ -254,20 +255,20 @@ was reproduced as the Dockerfile copies it and run with Node 22: migrations, ide
 `SIGTERM`, missing secret and unwritable volume all behave. What only CI can check is Alpine itself (musl
 engines, OpenSSL, busybox): `openssl` is installed as Prisma requires on Alpine.
 
-### D-33 Secret checked by the entrypoint — In progress
+### D-33 Secret checked by the entrypoint — Applied
 
 Found while testing: when `instrumentation.ts` throws, Next.js logs the error and keeps serving 500s, so the
 fail-fast of D-04 never stopped the server. The entrypoint now exits with a clear message when
 `LOCAL_MODE_TOKEN_SECRET` is missing, before migrating, so the container stops instead of running broken.
 
-### D-34 Health endpoint checks the database — In progress
+### D-34 Health endpoint checks the database — Applied
 
 `/api/health` runs `SELECT 1` and answers 503 with `database: error` when SQLite fails; it also reports
 `version` (`APP_VERSION`, set by the release build). The image `HEALTHCHECK` calls it with busybox `wget`,
 every 2 s during the start period, then every 30 s. The server runs as uid 1001, `/data` being its only
 writable volume.
 
-### D-35 Smoke tests are the `@smoke` specs — In progress
+### D-35 Smoke tests are the `@smoke` specs — Applied
 
 With `E2E_BASE_URL`, Playwright starts no server and only runs the `@smoke` specs, which use HTTP only and
 create one room per run (idempotent; the room expires). The other specs prepare states in the local database,
@@ -277,19 +278,19 @@ it, but no database is opened. `yarn test:e2e:smoke` builds the app first, so de
 image with a test secret and a fresh volume, waits until it is healthy, runs the specs, then checks a clean
 `SIGTERM` exit and a restart on the same volume, and prints the container logs on failure.
 
-### D-36 Parallel CI with Yarn cache — In progress
+### D-36 Parallel CI with Yarn cache — Applied
 
 Quality, E2E and container jobs run in parallel: the container job no longer waits for quality. The Yarn
 cache comes from `setup-node`, with Corepack enabled before it so that it sees Yarn 4, not Yarn 1.
 
-### D-37 Version tag only after the smoke tests — In progress
+### D-37 Version tag only after the smoke tests — Applied
 
 On a `vX.Y.Z` tag the image is pushed by digest only, pulled back and smoke tested, then tagged `X.Y.Z` and
 `sha-<commit>`, and only then is the GitHub release created with generated notes. A failed release leaves
 an untagged image that nothing can promote. The full E2E suite is not run again: the tagged commit passed it
 on `main`. Permissions: `contents: write` and `packages: write` on that job only.
 
-### D-38 Promotion by retagging, deployment by the operator — In progress
+### D-38 Promotion by retagging, deployment by the operator — Applied
 
 The Promote workflow points `:staging` or `:production` to a version with `docker buildx imagetools create`
 (no rebuild), in the GitHub environment of that name, so approvals are set in the repository settings.
@@ -299,7 +300,7 @@ the environment tag. As the workflow cannot deploy, with an `APP_URL` it waits u
 `/api/health` reports the promoted version, then runs the smoke tests; without it, the summary says that
 nothing was tested. No Kubernetes, Watchtower nor cloud provider.
 
-### D-39 No secret in logs — In progress
+### D-39 No secret in logs — Applied
 
 Audited: the application logs only identifiers, codes and diagnostics (D-31); session lookups use the token
 id, never the signed token; Prisma logs queries in development only, errors otherwise. The workflows use no
