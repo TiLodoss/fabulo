@@ -1,0 +1,107 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RoundState } from "@/lib/local-mode/rounds";
+import { Providers } from "./providers";
+import { WritingPhase } from "./writing";
+
+const round: RoundState = {
+  number: 1,
+  phase: "WRITING",
+  remainingMs: 60_000,
+  isPaused: false,
+  submittedCount: 0,
+  expectedSubmissions: 2,
+  votedCount: 0,
+  expectedVotes: 0,
+  mySubmission: { text: "Saved before", isFinal: false },
+  myVote: null,
+  canVote: false,
+  submissions: [],
+};
+
+const saved = vi.fn();
+
+function renderEditor(props: { remainingMs: number; isPaused?: boolean }) {
+  const element = (next: typeof props) => (
+    <Providers>
+      <WritingPhase
+        roomCode="AB23CD"
+        story={[]}
+        round={{ ...round, isPaused: next.isPaused ?? false }}
+        remainingMs={next.remainingMs}
+      />
+    </Providers>
+  );
+  const { rerender } = render(element(props));
+  return (next: typeof props) => rerender(element(next));
+}
+
+function type(text: string): void {
+  fireEvent.change(screen.getByLabelText("Your part of the story"), { target: { value: text } });
+}
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    saved(JSON.parse(String(init.body)).text);
+    return Response.json({}, { status: 500 });
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+});
+
+// Shorter than the autosave delay: the draft is sent at once.
+const AT_ONCE = { timeout: 300 };
+
+describe("writing", () => {
+  it("starts from the saved draft", () => {
+    renderEditor({ remainingMs: 60_000 });
+
+    expect(screen.getByLabelText("Your part of the story")).toHaveValue("Saved before");
+    expect(screen.getByText("12 / 500 characters")).toBeInTheDocument();
+  });
+
+  it("saves the draft at once when the deadline comes", async () => {
+    const update = renderEditor({ remainingMs: 60_000 });
+    type("Typed at the last second");
+    expect(saved).not.toHaveBeenCalled();
+
+    update({ remainingMs: 900 });
+
+    await waitFor(() => expect(saved).toHaveBeenCalledWith("Typed at the last second"), AT_ONCE);
+  });
+
+  it("saves the draft at once when the page gets hidden", async () => {
+    renderEditor({ remainingMs: 60_000 });
+    type("Switching apps");
+
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    await waitFor(() => expect(saved).toHaveBeenCalledWith("Switching apps"), AT_ONCE);
+  });
+
+  it("locks the text during a pause without losing it, and saves it on resume", async () => {
+    const update = renderEditor({ remainingMs: 60_000 });
+    type("Before the pause");
+
+    update({ remainingMs: 60_000, isPaused: true });
+    const field = screen.getByLabelText("Your part of the story");
+    expect(field).toBeDisabled();
+    expect(field).toHaveValue("Before the pause");
+
+    update({ remainingMs: 60_000 });
+    expect(field).toBeEnabled();
+    await waitFor(() => expect(saved).toHaveBeenCalledWith("Before the pause"), AT_ONCE);
+  });
+
+  it("locks the text when the time is up", () => {
+    renderEditor({ remainingMs: 0 });
+
+    expect(screen.getByLabelText("Your part of the story")).toBeDisabled();
+    expect(screen.getByText(/Time is up/)).toBeInTheDocument();
+  });
+});

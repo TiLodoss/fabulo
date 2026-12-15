@@ -56,8 +56,9 @@ function Editor({ roomCode, round, remainingMs }: Omit<Props, "story">) {
   const isTimeUp = !round.isPaused && remainingMs === 0;
   const isLocked = round.isPaused || isTimeUp || submit.isPending;
 
+  // Saves at once when the deadline comes close, and on resume (a save is refused during a pause).
   useEffect(() => {
-    if (isEnding || !round.isPaused) {
+    if (!round.isPaused) {
       void flush();
     }
   }, [isEnding, round.isPaused, flush]);
