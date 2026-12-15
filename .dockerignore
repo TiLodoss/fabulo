@@ -13,5 +13,6 @@ data/
 **/.env
 **/.env.local
 **/.env.*.local
+fabulo.env
 README.md
 docs/
