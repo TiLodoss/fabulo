@@ -28,7 +28,7 @@
 - [Development](#development)
 - [Testing](#testing)
 - [Local Mode API](#local-mode-api)
-- [Docker](#docker)
+- [Docker and Release](#docker-and-release)
 - [Roadmap](#roadmap)
 - [License](#license)
 
@@ -218,6 +218,8 @@ yarn test:e2e session.spec.ts --headed
 
 Playwright starts the production build on port 3130 with a fresh SQLite database
 (`apps/web/e2e/e2e.db`, recreated on each run); the development database is never used.
+With `E2E_BASE_URL` set, no server is started and only the `@smoke` specs run, against that URL: they
+are the post-deploy smoke tests (see the [release runbook](./docs/release.md#smoke-tests)).
 
 Conventions for new specs, in `apps/web/e2e/*.spec.ts`:
 
@@ -226,7 +228,8 @@ Conventions for new specs, in `apps/web/e2e/*.spec.ts`:
 - Prefer role and label locators. Add a `data-testid` only when neither identifies the element.
 - Never sleep. Use assertions that wait (`await expect(locator)...`), and set up states such as an
   expired session in the database with `prisma` from `@fabulo/db`.
-- Tag a test `@smoke` only if it must pass for the app to be usable at all.
+- Tag a test `@smoke` only if it must pass for the app to be usable at all. Smoke tests also run
+  against deployments: they may only use HTTP, never the database.
 
 When a test fails, open the trace: `yarn workspace @fabulo/web playwright show-report`. In CI, the
 report is attached to the run as the `playwright-report` artifact. CI retries a failed test once; a
@@ -510,17 +513,16 @@ Once the game is `FINISHED`, the state reads generate the story in the backgroun
 
 ---
 
-## Docker
+## Docker and Release
 
-The project ships with a multi-stage Dockerfile that produces a single minimal runtime image.
+The multi-stage Dockerfile produces a single runtime image. At startup it applies the pending migrations
+to the SQLite database on its `/data` volume, then starts the server; `/api/health` checks the database
+and serves as the container health check.
 
 ```bash
-# Build the container image
+# Build and run the image
 docker build -t fabulo .
-
-# Run the container
 docker run -p 3000:3000 \
-  -e DATABASE_URL="file:/data/fabulo.db" \
   -e LOCAL_MODE_TOKEN_SECRET="replace-with-long-random-secret" \
   -v fabulo-data:/data \
   fabulo
@@ -532,6 +534,11 @@ Add `-e ANTHROPIC_API_KEY="sk-ant-..."` to generate the story with Claude (see
 Session cookies are `Secure` by default, so browsers only keep them over HTTPS. If players reach the
 container over plain HTTP on your local network (for example `http://192.168.1.20:3000`), add
 `-e LOCAL_MODE_SECURE_COOKIES="false"`. Keep the default when the app is served over HTTPS.
+
+Releases are published to `ghcr.io/tilodoss/fabulo` by pushing a `vX.Y.Z` tag, then promoted to staging
+or production with the Promote workflow and run on the host with [`docker-compose.yml`](./docker-compose.yml).
+The [release runbook](./docs/release.md) covers the settings and secrets, the release checklist, deploying,
+smoke tests, rollback, backups and what to do when the health check fails.
 
 ---
 
