@@ -106,10 +106,16 @@ the address the host browses from, so the host should open the app through the L
 
 ### D-13 Playwright against the production build — Applied
 
-Chromium only, Playwright pinned to 1.57 (the browser version available on the Ubuntu 20.04 development
-machine). The suite builds the app and runs the standalone server, like the Docker image, on its own fresh
-database. In CI the whole suite runs on every pull request (it is small); the `@smoke` tag remains for quick
-local runs and future post-deploy checks. One retry in CI; a test that only passes on retry is a bug to fix.
+Chromium only, Playwright pinned to 1.57. The suite builds the app and runs the standalone server, like the
+Docker image, on its own fresh database. In CI the whole suite runs on every pull request (it is small); the
+`@smoke` tag remains for quick local runs and future post-deploy checks. One retry in CI; a test that only
+passes on retry is a bug to fix.
+
+The pin first came from the Ubuntu 20.04 development machine, whose browser version it matched. That
+machine now runs Ubuntu 24.04 (December 2026), which 1.57 supports, as do the CI runners (D-40). The pin no
+longer has to stay, but is kept until Playwright is upgraded on purpose, together with D-40. Upgrading the
+OS required no change to the tests: only the system libraries of Chromium
+(`playwright install --with-deps chromium`) and a rebuild without the Turborepo cache (see the README).
 
 ### D-14 Docker build context — Applied
 

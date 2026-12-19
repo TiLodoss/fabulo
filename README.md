@@ -265,6 +265,13 @@ These checks create their own temporary databases: your development database is 
 does not start because system libraries are missing, install them with
 `yarn workspace @fabulo/web playwright install --with-deps chromium` (asks for `sudo`).
 
+Turborepo caches the results of `build`, `lint`, `typecheck` and `test` in `.turbo/`, keyed by the source
+files and the lockfile, not by the operating system. After upgrading the OS or Node.js, add `--force` to run
+the tasks again instead of replaying the cache (`yarn build --force`, `yarn test --force`), or delete
+`.turbo/`. Otherwise the E2E tests can start an old build whose Prisma engine no longer matches the system:
+the server fails with `Prisma Client could not locate the Query Engine`, and Playwright times out waiting
+for it.
+
 ### 2. Play a Game in the Browser
 
 Set up the database once (see [Database Setup](#database-setup)), then run `yarn dev` and open
