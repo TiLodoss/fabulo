@@ -161,10 +161,25 @@ FABULO_STORY_MODEL="claude-opus-5-5"
 
 With a key, once a game ends, the server sends Anthropic the winning texts and the theme chosen by the
 host, if any (never usernames, nor the texts that lost): one request composes the title and smooths the
-sections for continuity, then one request per section draws an SVG illustration from a short scene description and the section text.
+sections for continuity, and writes a visual sheet (palette, light, characters, places). Then one request per
+section draws an SVG illustration, in a style shared by every game: a graphic novel painted in gouache. The
+first one is drawn alone and given to the others as their reference, so that the series looks alike. Drawings
+have slow CSS animations, which stop for people who ask their system for reduced motion.
 A refusal, an invalid or unsafe answer, or an unreachable API after 3 attempts falls back to the offline
 rendering of that part, and the host can retry those parts. The logs only record diagnostics (error
 code, attempts, model, duration, tokens), never texts or keys.
+
+#### Trying Illustrations Without Playing
+
+Set `FABULO_ADMIN_PASSWORD` next to the API key, restart, and open `/admin/illustrations`. Nothing links to
+this page, and it answers 404 while the password is not set. From texts separated by an empty line, it can:
+
+- make a whole series exactly as at the end of a game (story, visual sheet, then drawings);
+- draw the texts as they are, as image descriptions;
+- draw one scene again after editing its description, the visual sheet or the style.
+
+Nothing is stored, and each drawing shows its duration and tokens. A style edited there only applies to that
+page: to keep it, copy it into `ILLUSTRATION_STYLE` in `apps/web/src/lib/story/prompts.ts`.
 
 ---
 
@@ -624,6 +639,7 @@ Once the game is `FINISHED`, the state reads generate the story in the backgroun
 
 - Illustrations are only served as `image/svg+xml` with a Content-Security-Policy that blocks scripts and
   any external resource; show them with `<img>`.
+- An illustration with `&still=1` added to its URL comes without its animations.
 - The export is one self-contained HTML file (illustrations inlined), readable offline.
 - `retry` generates the fallback parts again: the whole text if it failed, otherwise the failed
   illustrations.
