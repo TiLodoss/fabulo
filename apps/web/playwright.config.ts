@@ -45,6 +45,7 @@ export default defineConfig({
           PORT: String(PORT),
           HOSTNAME: "127.0.0.1",
           LOCAL_MODE_TOKEN_SECRET: "e2e-only-secret",
+          FABULO_ADMIN_PASSWORD: "e2e-only-password",
           LOCAL_MODE_SESSION_TTL_MINUTES: "180",
           LOCAL_MODE_ROOM_TTL_MINUTES: "240",
         },

@@ -23,11 +23,11 @@ export function errorResponse(error: unknown): NextResponse {
   );
 }
 
-function invalidBody(message: string): LocalModeError {
+export function invalidBody(message: string): LocalModeError {
   return new LocalModeError(message, 400, "INVALID_BODY");
 }
 
-async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
+export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   const body: unknown = await request.json().catch(() => null);
 
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
