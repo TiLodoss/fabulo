@@ -1,0 +1,57 @@
+/* Drawn behind the content: the page is its own stacking context (see styles.ts). */
+.christmas-decor {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: 0;
+  border-radius: 50%;
+  background: white;
+  opacity: 0.75;
+  animation: snowfall linear infinite;
+}
+
+.bulb {
+  position: absolute;
+  top: 6px;
+  width: 9px;
+  height: 13px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  animation: twinkle 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes snowfall {
+  from {
+    transform: translate(0, -5vh);
+  }
+  50% {
+    transform: translate(2rem, 50vh);
+  }
+  to {
+    transform: translate(0, 105vh);
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    display: none;
+  }
+
+  .bulb {
+    animation: none;
+  }
+}
