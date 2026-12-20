@@ -169,12 +169,16 @@ export const baseStyles = {
   },
   settings: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(6.5rem, 1fr))",
     gap: "0.75rem",
     margin: 0,
     padding: "0.75rem",
     border: "1px solid #d4e3dc",
     borderRadius: "0.7rem",
+  },
+  settingsRow: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(6.5rem, 1fr))",
+    gap: "0.75rem",
   },
   legend: {
     padding: "0 0.35rem",

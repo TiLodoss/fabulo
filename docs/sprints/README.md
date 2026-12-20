@@ -25,6 +25,7 @@ This folder contains the implementation sprints for the Fabulo monorepo.
 
 8. Sprint 08 - Christmas Theme (Temporary)
 9. Sprint 09 - QR Code to Join a Room
+10. Sprint 10 - Story Theme Chosen by the Host
 
 ### Phase 2 — Broadcast Mode (future)
 

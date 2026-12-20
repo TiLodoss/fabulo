@@ -1,3 +1,5 @@
+import type { StoryTheme } from "./themes";
+
 /** A winning piece of the game, as stored when the game ends. */
 export type StoryPiece = {
   roundNumber: number;
@@ -28,7 +30,8 @@ export interface StoryProvider {
   name: ProviderName;
   /** Null for the offline provider. */
   model: string | null;
-  composeStory(pieces: StoryPiece[]): Promise<Generated<ComposedStory>>;
+  /** The theme chosen by the host, if any, guides the tone. */
+  composeStory(pieces: StoryPiece[], theme?: StoryTheme | null): Promise<Generated<ComposedStory>>;
   /** Returns a validated SVG document. */
   drawIllustration(section: StorySectionInput): Promise<Generated<string>>;
 }

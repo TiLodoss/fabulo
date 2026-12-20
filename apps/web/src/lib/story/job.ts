@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import { MAX_ATTEMPTS } from "./claude";
 import { offlineProvider } from "./offline";
 import { getStoryProvider } from "./provider";
+import { isStoryTheme, type StoryTheme } from "./themes";
 import {
   GenerationError,
   type Generated,
@@ -194,12 +195,17 @@ export async function runStory(storyId: string, provider: StoryProvider): Promis
   heartbeat.unref();
 
   try {
-    const story = await prisma.story.findUniqueOrThrow({ where: { id: storyId } });
+    const story = await prisma.story.findUniqueOrThrow({
+      where: { id: storyId },
+      include: { room: { select: { storyTheme: true } } },
+    });
     const pieces = JSON.parse(story.input) as StoryPiece[];
     const budget = new CallBudget(getCallCap(pieces.length) - story.callCount);
 
     if (story.title === null) {
-      await composeText(storyId, pieces, provider, budget);
+      const { storyTheme } = story.room;
+      const theme = isStoryTheme(storyTheme) ? storyTheme : null;
+      await composeText(storyId, pieces, theme, provider, budget);
     }
 
     const sections = await prisma.storySection.findMany({
@@ -239,11 +245,12 @@ export async function runStory(storyId: string, provider: StoryProvider): Promis
 async function composeText(
   storyId: string,
   pieces: StoryPiece[],
+  theme: StoryTheme | null,
   provider: StoryProvider,
   budget: CallBudget,
 ): Promise<void> {
   const startedAt = Date.now();
-  const part = await makePart(provider, budget, (chosen) => chosen.composeStory(pieces));
+  const part = await makePart(provider, budget, (chosen) => chosen.composeStory(pieces, theme));
 
   await prisma.$transaction(async (tx) => {
     // A retry composes the text again: its sections replace the previous ones.

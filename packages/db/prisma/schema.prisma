@@ -45,6 +45,8 @@ model Room {
   roundCount     Int            @default(3)
   writingSeconds Int            @default(120)
   votingSeconds  Int            @default(60)
+  // A key of STORY_THEMES (apps/web/src/lib/story/themes.ts). Null without a theme.
+  storyTheme     String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   players        Player[]

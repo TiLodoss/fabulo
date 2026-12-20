@@ -23,3 +23,11 @@ Aucune n’est bloquante : un choix par défaut a été fait pour avancer, facil
    que l’hôte ferme l’ancienne salle. Faut-il proposer de changer de salle?
 7. **Visible par tous.** Chaque joueur voit le code QR dans la salle d’attente, pour inviter son voisin. Le
    réserver à l’hôte?
+
+## Thème d’histoire
+
+8. **Liste des thèmes.** Libre, Noël, Aventure, Conte fantastique, Enquête et mystère, Histoire de peur,
+   Science-fiction, Comédie absurde, Histoire d’amour. À ajouter ou à retirer (`apps/web/src/lib/story/themes.ts`)?
+9. **Thème personnalisé.** L’hôte choisit dans la liste. Voudrais-tu aussi un champ libre?
+10. **Annonce du thème.** Les joueurs le découvrent au début de la première manche. L’afficher dès la salle
+    d’attente?

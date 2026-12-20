@@ -350,3 +350,10 @@ reduced motion, which the E2E browsers also ask for since the animations slowed 
 without internet. It stays black on white in every theme. As the link follows the address the host browses from,
 the lobby warns on `localhost`, where a phone could not follow it. The E2E test reads the code from a screenshot
 with `jsqr`, a development dependency.
+
+### D-45 Story theme from a closed list — Applied
+
+The host picks the theme with the other settings (D-28), and it is stored on the room as a key of a fixed list.
+Free text would be more playful, but is one more player input to moderate, show to everyone and send to Claude;
+with a list, only known labels reach the prompt. Claude uses it for the title, the tone and the illustrations,
+without adding events. The offline story ignores it: it is the players' texts as they are.

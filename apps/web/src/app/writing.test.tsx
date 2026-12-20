@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoundState } from "@/lib/local-mode/rounds";
+import type { StoryTheme } from "@/lib/story/themes";
 import { Providers } from "./providers";
 import { WritingPhase } from "./writing";
 
@@ -21,12 +22,13 @@ const round: RoundState = {
 
 const saved = vi.fn();
 
-function renderEditor(props: { remainingMs: number; isPaused?: boolean }) {
+function renderEditor(props: { remainingMs: number; isPaused?: boolean; storyTheme?: StoryTheme }) {
   const element = (next: typeof props) => (
     <Providers>
       <WritingPhase
         roomCode="AB23CD"
         story={[]}
+        storyTheme={next.storyTheme ?? null}
         round={{ ...round, isPaused: next.isPaused ?? false }}
         remainingMs={next.remainingMs}
       />
@@ -62,6 +64,14 @@ describe("writing", () => {
 
     expect(screen.getByLabelText("Ta partie de l’histoire")).toHaveValue("Saved before");
     expect(screen.getByText("12 / 500 caractères")).toBeInTheDocument();
+  });
+
+  it("shows the theme of the story, if the host chose one", () => {
+    const update = renderEditor({ remainingMs: 60_000, storyTheme: "christmas" });
+    expect(screen.getByText("Thème de l’histoire : Noël")).toBeInTheDocument();
+
+    update({ remainingMs: 60_000 });
+    expect(screen.queryByText(/^Thème/)).not.toBeInTheDocument();
   });
 
   it("saves the draft at once when the deadline comes", async () => {
