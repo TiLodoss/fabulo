@@ -83,8 +83,18 @@ function Sections({ sections }: { sections: FinalStory["sections"] }) {
             {section.imageUrl ? (
               // A plain image on purpose: an SVG cannot run anything there, and the route needs the
               // session cookie, which the image optimizer would not send.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={section.imageUrl} alt={section.imageAlt} style={styles.illustrationImage} />
+              // The browser does not pass the reduced motion preference on to the drawing.
+              <picture style={styles.illustrationPicture}>
+                <source
+                  srcSet={`${section.imageUrl}&still=1`}
+                  media="(prefers-reduced-motion: reduce)"
+                />
+                <img
+                  src={section.imageUrl}
+                  alt={section.imageAlt}
+                  style={styles.illustrationImage}
+                />
+              </picture>
             ) : (
               <span style={styles.caption}>Dessin en cours…</span>
             )}

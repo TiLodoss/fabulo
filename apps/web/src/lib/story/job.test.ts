@@ -41,6 +41,7 @@ function useFakeClaude(overrides: Partial<StoryProvider> = {}) {
       calls.compose += 1;
       return generated({
         title: "The composed story",
+        artDirection: "Palette: #1b2430",
         sections: pieces.map((piece) => ({
           text: `Smoothed: ${piece.text}`,
           imagePrompt: `A picture of ${piece.text}`,
@@ -176,7 +177,7 @@ describe("the job", () => {
     await waitForStoryJobs();
 
     expect(calls.compose).toBe(1);
-    expect(calls.draw.sort()).toEqual(["Smoothed: One", "Smoothed: Two"]);
+    expect(calls.draw).toEqual(["Smoothed: One", "Smoothed: Two"]);
     expect(await finalStory(host)).toMatchObject({
       status: "READY",
       title: "The composed story",
@@ -193,6 +194,50 @@ describe("the job", () => {
       outputTokens: 15,
       model: "claude-test",
     });
+  });
+
+  it("draws the first illustration alone, then the others after it and the sheet", async () => {
+    useFakeClaude();
+    const gate = deferred();
+    const contexts: Array<[string, unknown]> = [];
+    fake.provider.drawIllustration = async (section, context) => {
+      contexts.push([section.text, context]);
+      if (contexts.length === 1) await gate.promise;
+      return generated(SVG.replace("<rect/>", `<rect id="d${contexts.length}"/>`));
+    };
+    const { host } = await playGame(["One", "Two", "Three"]);
+
+    await getRoomState(host);
+    await vi.waitFor(() => expect(contexts).toHaveLength(1));
+    gate.resolve();
+    await waitForStoryJobs();
+
+    const reference = SVG.replace("<rect/>", '<rect id="d1"/>');
+    expect(contexts).toEqual([
+      ["Smoothed: One", { artDirection: "Palette: #1b2430", reference: null }],
+      ["Smoothed: Two", { artDirection: "Palette: #1b2430", reference }],
+      ["Smoothed: Three", { artDirection: "Palette: #1b2430", reference }],
+    ]);
+  });
+
+  it("never takes an offline landscape as the reference, and reuses a drawing on retry", async () => {
+    let fail = true;
+    useFakeClaude();
+    const references: Array<string | null | undefined> = [];
+    fake.provider.drawIllustration = async (section, context) => {
+      references.push(context?.reference);
+      if (fail && section.text.endsWith("One")) throw new GenerationError("REFUSED", 1);
+      return generated(SVG);
+    };
+    const { host } = await playGame(["One", "Two"]);
+
+    await generate(host);
+    expect(references).toEqual([null, null]);
+
+    fail = false;
+    await retryStory(host);
+    await generate(host);
+    expect(references).toEqual([null, null, SVG]);
   });
 
   it("resumes the missing parts only once the lease of a dead run expires", async () => {

@@ -151,6 +151,8 @@ model Story {
   input        String
   // Set with the sections, once the text is composed.
   title        String?
+  // Visual sheet shared by the illustrations, null when the text was made offline.
+  artDirection String?
   provider     String?
   model        String?
   errorCode    String?

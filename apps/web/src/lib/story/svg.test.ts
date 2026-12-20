@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { offlineIllustration } from "./offline";
-import { extractSvg, isSafeSvg, MAX_SVG_BYTES } from "./svg";
+import { extractSvg, isSafeSvg, MAX_SVG_BYTES, renderDrawing } from "./svg";
 
 const open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">';
 const wrap = (body: string) => `${open}${body}</svg>`;
@@ -17,6 +17,14 @@ describe("isSafeSvg", () => {
       ),
     ).toBe(true);
     expect(isSafeSvg(offlineIllustration("Once upon a time"))).toBe(true);
+    expect(
+      isSafeSvg(
+        wrap(
+          "<style>.m { animation: drift 8s infinite alternate }" +
+            '@keyframes drift { to { transform: translateX(9px) } }</style><g class="m"/>',
+        ),
+      ),
+    ).toBe(true);
   });
 
   it.each([
@@ -51,6 +59,7 @@ describe("isSafeSvg", () => {
     ["a processing instruction", wrap('<?xml-stylesheet href="https://evil.example/a.css"?>')],
     ["an iframe", wrap('<iframe src="https://evil.example"></iframe>')],
     ["an animation of a link", wrap('<set attributeName="href" to="https://evil.example"/>')],
+    ["a SMIL transform", wrap('<animateTransform attributeName="transform" to="9"/>')],
     ["too large", wrap(`<desc>${"a".repeat(MAX_SVG_BYTES)}</desc>`)],
   ])("rejects %s", (_name, svg) => {
     expect(isSafeSvg(svg)).toBe(false);
@@ -67,5 +76,25 @@ describe("extractSvg", () => {
   it("returns null without a drawing, or with an unsafe one", () => {
     expect(extractSvg("Sorry, I cannot draw.")).toBeNull();
     expect(extractSvg(wrap("<script>alert(1)</script>"))).toBeNull();
+  });
+});
+
+describe("renderDrawing", () => {
+  const drawing = wrap('<g filter="url(#gouache-edge)"><rect/></g>');
+
+  it("gives every drawing the same texture, and stays safe", () => {
+    const shown = renderDrawing(drawing);
+
+    expect(shown.startsWith(`${open}<defs><filter id="gouache-edge"`)).toBe(true);
+    expect(shown.endsWith('filter="url(#gouache-grain)"/></svg>')).toBe(true);
+    expect(shown).not.toContain("animation:none");
+    expect(isSafeSvg(shown)).toBe(true);
+  });
+
+  it("stops the animations on request", () => {
+    const shown = renderDrawing(drawing, { still: true });
+
+    expect(shown).toContain("<style>*{animation:none!important}</style></svg>");
+    expect(isSafeSvg(shown)).toBe(true);
   });
 });

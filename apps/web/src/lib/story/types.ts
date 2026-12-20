@@ -11,10 +11,21 @@ export type StoryPiece = {
 /** One section per piece, in the same order. */
 export type ComposedStory = {
   title: string;
+  /** The visual sheet shared by the illustrations. Null for the offline provider. */
+  artDirection: string | null;
   sections: Array<{ text: string; imagePrompt: string }>;
 };
 
 export type StorySectionInput = { text: string; imagePrompt: string };
+
+/** What makes the illustrations of a story look alike. */
+export type DrawingContext = {
+  artDirection?: string | null;
+  /** The first illustration of the story, as drawn by the provider. */
+  reference?: string | null;
+  /** Replaces the usual style, for a try on the admin page. */
+  style?: string;
+};
 
 /** A provider output with the diagnostics worth keeping. */
 export type Generated<T> = {
@@ -33,7 +44,10 @@ export interface StoryProvider {
   /** The theme chosen by the host, if any, guides the tone. */
   composeStory(pieces: StoryPiece[], theme?: StoryTheme | null): Promise<Generated<ComposedStory>>;
   /** Returns a validated SVG document. */
-  drawIllustration(section: StorySectionInput): Promise<Generated<string>>;
+  drawIllustration(
+    section: StorySectionInput,
+    context?: DrawingContext,
+  ): Promise<Generated<string>>;
 }
 
 /** Why a part could not be made by its provider: it is then made offline. */

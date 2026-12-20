@@ -1,4 +1,5 @@
 import { prisma } from "@fabulo/db";
+import { forEachLimited } from "@/lib/for-each-limited";
 import { logger } from "@/lib/logger";
 import { MAX_ATTEMPTS } from "./claude";
 import { offlineProvider } from "./offline";
@@ -154,20 +155,11 @@ function logPart(storyId: string, part: Part<unknown>, startedAt: number, positi
   }
 }
 
-async function forEachLimited<T>(items: T[], limit: number, run: (item: T) => Promise<void>) {
-  const queue = [...items];
-  const worker = async () => {
-    for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
-      await run(item);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-}
-
 /**
- * Claims the story and makes its missing parts: the text first, then the illustrations. Progress
- * is saved after each part, so a run that dies only loses the part it was making. Provider calls
- * are never made inside a transaction: SQLite has a single connection (see packages/db).
+ * Claims the story and makes its missing parts: the text first, then the illustrations, the first
+ * one alone since the others are drawn after it, to look alike. Progress is saved after each part,
+ * so a run that dies only loses the part it was making. Provider calls are never made inside a
+ * transaction: SQLite has a single connection (see packages/db).
  */
 export async function runStory(storyId: string, provider: StoryProvider): Promise<void> {
   const now = new Date();
@@ -208,15 +200,35 @@ export async function runStory(storyId: string, provider: StoryProvider): Promis
       await composeText(storyId, pieces, theme, provider, budget);
     }
 
-    const sections = await prisma.storySection.findMany({
-      where: { storyId, svg: null },
-      select: { id: true, position: true, text: true, imagePrompt: true },
-      orderBy: { position: "asc" },
+    const { artDirection, sections } = await prisma.story.findUniqueOrThrow({
+      where: { id: storyId },
+      select: {
+        artDirection: true,
+        sections: {
+          select: {
+            id: true,
+            position: true,
+            text: true,
+            imagePrompt: true,
+            svg: true,
+            imageProvider: true,
+          },
+          orderBy: { position: "asc" },
+        },
+      },
     });
+    const missing = sections.filter((section) => section.svg === null);
+    // An offline landscape says nothing of the style: only a real drawing is a reference.
+    let reference =
+      sections.find(({ svg, imageProvider }) => svg && imageProvider !== offlineProvider.name)
+        ?.svg ?? null;
 
-    await forEachLimited(sections, ILLUSTRATION_CONCURRENCY, async (section) => {
+    const draw = async (section: (typeof sections)[number]) => {
       const startedAt = Date.now();
-      const part = await makePart(provider, budget, (chosen) => chosen.drawIllustration(section));
+      const context = { artDirection, reference };
+      const part = await makePart(provider, budget, (chosen) =>
+        chosen.drawIllustration(section, context),
+      );
 
       await prisma.$transaction([
         prisma.storySection.update({
@@ -231,7 +243,15 @@ export async function runStory(storyId: string, provider: StoryProvider): Promis
         prisma.story.update({ where: { id: storyId }, data: usage(part, new Date()) }),
       ]);
       logPart(storyId, part, startedAt, section.position);
-    });
+      if (part.provider !== offlineProvider) {
+        reference ??= part.value;
+      }
+    };
+
+    if (!reference && missing.length > 0) {
+      await draw(missing.shift()!);
+    }
+    await forEachLimited(missing, ILLUSTRATION_CONCURRENCY, draw);
 
     await prisma.story.update({
       where: { id: storyId },
@@ -270,6 +290,7 @@ async function composeText(
       where: { id: storyId },
       data: {
         title: part.value.title,
+        artDirection: part.value.artDirection,
         provider: part.provider.name,
         model: part.provider.model,
         errorCode: part.errorCode,

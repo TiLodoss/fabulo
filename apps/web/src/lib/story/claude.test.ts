@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClaudeProvider, MAX_ATTEMPTS, parseStory } from "./claude";
-import { STORY_SYSTEM_PROMPT } from "./prompts";
+import { ILLUSTRATION_STYLE, STORY_SYSTEM_PROMPT } from "./prompts";
 import type { StoryPiece } from "./types";
 
 const pieces: StoryPiece[] = [
@@ -10,6 +10,7 @@ const pieces: StoryPiece[] = [
 
 const story = {
   title: "The night bakery",
+  artDirection: "Palette: #1b2430 for the shadows. The baker: tall, flour on the apron.",
   sections: [
     { text: "A baker never slept.", imagePrompt: "A baker at night" },
     { text: "One night, a dragon knocked.", imagePrompt: "A dragon at a door" },
@@ -172,6 +173,21 @@ describe("drawIllustration", () => {
     expect(requests[0]).not.toHaveProperty("output_config.format");
   });
 
+  it("draws after the sheet and the first drawing of the story, in the usual style", async () => {
+    const { provider, requests } = setup(message(SVG), message(SVG));
+
+    await provider.drawIllustration(section, { artDirection: "Palette: #1b2430", reference: SVG });
+    await provider.drawIllustration(section, { style: "Pencil sketch" });
+
+    const [first, second] = requests as [Record<string, unknown>, Record<string, unknown>];
+    expect(first["system"]).toContain(ILLUSTRATION_STYLE);
+    expect(JSON.stringify(first["messages"])).toContain("Palette: #1b2430");
+    expect(JSON.stringify(first["messages"])).toContain("<reference><svg");
+    expect(second["system"]).toContain("Pencil sketch");
+    expect(second["system"]).not.toContain(ILLUSTRATION_STYLE);
+    expect(JSON.stringify(second["messages"])).not.toContain("<reference>");
+  });
+
   it("retries an unsafe drawing, then gives up", async () => {
     const unsafe = SVG.replace("<rect/>", "<script>alert(1)</script>");
     const { provider } = setup(message(unsafe), message(unsafe), message(unsafe));
@@ -196,6 +212,7 @@ describe("parseStory", () => {
     ["[]", 2],
     [JSON.stringify({ ...story, title: "" }), 2],
     [JSON.stringify({ ...story, title: "x".repeat(121) }), 2],
+    [JSON.stringify({ ...story, artDirection: "" }), 2],
     [JSON.stringify({ ...story, sections: [{ text: "a" }, { text: "b" }] }), 2],
     [JSON.stringify(story), 3],
   ])("rejects %j for %i pieces", (text, count) => {

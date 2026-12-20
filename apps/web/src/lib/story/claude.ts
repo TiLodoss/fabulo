@@ -1,8 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {
   buildIllustrationPrompt,
+  buildIllustrationSystemPrompt,
   buildStoryPrompt,
-  ILLUSTRATION_SYSTEM_PROMPT,
   STORY_SYSTEM_PROMPT,
 } from "./prompts";
 import { extractSvg } from "./svg";
@@ -43,6 +43,7 @@ const STORY_SCHEMA = {
   type: "object",
   properties: {
     title: { type: "string" },
+    artDirection: { type: "string" },
     sections: {
       type: "array",
       items: {
@@ -53,7 +54,7 @@ const STORY_SCHEMA = {
       },
     },
   },
-  required: ["title", "sections"],
+  required: ["title", "artDirection", "sections"],
   additionalProperties: false,
 };
 
@@ -89,19 +90,23 @@ export function parseStory(text: string, pieceCount: number): ComposedStory | nu
     return null;
   }
 
-  const { title, sections } = (value ?? {}) as { title?: unknown; sections?: unknown };
+  const { title, artDirection, sections } = (value ?? {}) as Record<string, unknown>;
 
   if (
     !isText(title, 120) ||
+    !isText(artDirection, 5_000) ||
     !Array.isArray(sections) ||
     sections.length !== pieceCount ||
-    !sections.every((section) => isText(section?.text, 2_000) && isText(section?.imagePrompt, 500))
+    !sections.every(
+      (section) => isText(section?.text, 2_000) && isText(section?.imagePrompt, 1_000),
+    )
   ) {
     return null;
   }
 
   return {
     title: title.trim(),
+    artDirection: artDirection.trim(),
     sections: sections.map(({ text: sectionText, imagePrompt }) => ({
       text: sectionText.trim(),
       imagePrompt: imagePrompt.trim(),
@@ -111,13 +116,20 @@ export function parseStory(text: string, pieceCount: number): ComposedStory | nu
 
 export function createClaudeProvider(options: Options): StoryProvider {
   const model = options.model || DEFAULT_STORY_MODEL;
-  const timeoutMs = options.timeoutMs ?? { story: 90_000, illustration: 120_000 };
+  const timeoutMs = options.timeoutMs ?? { story: 90_000, illustration: 300_000 };
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const client = new Anthropic({ apiKey: options.apiKey, maxRetries: 0, fetch: options.fetch });
 
   /** One call, with up to MAX_ATTEMPTS attempts. A refusal is final: retrying would not help. */
   async function generate<T>(
-    request: { system: string; prompt: string; effort: "low" | "medium"; json: boolean },
+    request: {
+      system: string;
+      prompt: string;
+      effort: "low" | "medium";
+      /** Thinking included. */
+      maxTokens: number;
+      json: boolean;
+    },
     timeout: number,
     parse: (text: string) => T | null,
   ): Promise<Generated<T>> {
@@ -132,7 +144,7 @@ export function createClaudeProvider(options: Options): StoryProvider {
         const message = await client.beta.messages.create(
           {
             model,
-            max_tokens: 16_000,
+            max_tokens: request.maxTokens,
             system: request.system,
             messages: [{ role: "user", content: request.prompt }],
             output_config: {
@@ -184,17 +196,19 @@ export function createClaudeProvider(options: Options): StoryProvider {
           system: STORY_SYSTEM_PROMPT,
           prompt: buildStoryPrompt(pieces, theme),
           effort: "low",
+          maxTokens: 16_000,
           json: true,
         },
         timeoutMs.story,
         (text) => parseStory(text, pieces.length),
       ),
-    drawIllustration: (section) =>
+    drawIllustration: (section, context) =>
       generate(
         {
-          system: ILLUSTRATION_SYSTEM_PROMPT,
-          prompt: buildIllustrationPrompt(section),
+          system: buildIllustrationSystemPrompt(context?.style),
+          prompt: buildIllustrationPrompt(section, context),
           effort: "medium",
+          maxTokens: 40_000,
           json: false,
         },
         timeoutMs.illustration,
