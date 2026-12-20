@@ -336,3 +336,10 @@ The interface and the API messages (shown as they are) were translated in place:
 message catalogue nor locale switch. Error `code`s, URLs, logs and the documentation stay in English. The
 prompts sent to Claude too: they already ask for the language of the story. Texts use the typographic
 apostrophe (`’`), which locators in tests must use as well.
+
+### D-43 Christmas theme as colour overrides — Applied
+
+Temporary by design: `THEME` in `apps/web/src/app/theme.ts` switches it, and the usual styles are kept as they
+were, with a small set of colour overrides on top. A date or an environment variable would have saved one release
+in January, but made the static page dynamic. The decorations are CSS only, behind the content, and stop with
+reduced motion, which the E2E browsers also ask for since the animations slowed the suite down.

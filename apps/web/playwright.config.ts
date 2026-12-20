@@ -25,6 +25,8 @@ export default defineConfig({
     baseURL: externalBaseURL ?? `http://localhost:${PORT}`,
     trace: isCI ? "on-first-retry" : "retain-on-failure",
     screenshot: "only-on-failure",
+    // Decorative animations only slow the browsers down.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [{ name: "chromium", use: devices["Desktop Chrome"] }],
   webServer: externalBaseURL

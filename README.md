@@ -693,6 +693,7 @@ Important decisions and open questions are recorded in [`docs/decisions.md`](./d
 | 05     | Generation and AI Illustrations   | ✅ Done   |
 | 06     | Docker, GitHub CI/CD, and Release | ✅ Done   |
 | 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future |
+| 08     | Christmas Theme (Temporary)       | ✅ Done   |
 
 ---
 

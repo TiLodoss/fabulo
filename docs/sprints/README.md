@@ -21,6 +21,8 @@ This folder contains the implementation sprints for the Fabulo monorepo.
 6. Sprint 05 - Generation and AI Illustrations
 7. Sprint 06 - Docker, GitHub CI/CD, and Release
 
+8. Sprint 08 - Christmas Theme (Temporary)
+
 ### Phase 2 — Broadcast Mode (future)
 
 7. Sprint 07 - Broadcast Mode: Auth, Identity, and Passkeys

@@ -1,7 +1,11 @@
 import type { CSSProperties } from "react";
+import { christmasStyles } from "./christmas";
+import { THEME, type Theme } from "./theme";
 
-export const styles = {
+export const baseStyles = {
   page: {
+    // Its own stacking context, so that decorations fit between the background and the content.
+    isolation: "isolate",
     boxSizing: "border-box",
     minHeight: "100vh",
     padding: "2rem 1.25rem 4rem",
@@ -313,3 +317,16 @@ export const styles = {
     borderTop: "1px solid #d4e3dc",
   },
 } satisfies Record<string, CSSProperties>;
+
+type Styles = Record<keyof typeof baseStyles, CSSProperties>;
+
+export function applyTheme(theme: Theme): Styles {
+  const overrides: Partial<Styles> = theme === "christmas" ? christmasStyles : {};
+  const entries = Object.entries(baseStyles) as Array<[keyof Styles, CSSProperties]>;
+
+  return Object.fromEntries(
+    entries.map(([name, style]) => [name, { ...style, ...overrides[name] }]),
+  ) as Styles;
+}
+
+export const styles = applyTheme(THEME);
