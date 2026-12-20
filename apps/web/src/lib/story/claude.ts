@@ -11,7 +11,6 @@ import {
   type ComposedStory,
   type Generated,
   type GenerationErrorCode,
-  type StoryPiece,
   type StoryProvider,
 } from "./types";
 
@@ -179,11 +178,11 @@ export function createClaudeProvider(options: Options): StoryProvider {
   return {
     name: "claude",
     model,
-    composeStory: (pieces: StoryPiece[]) =>
+    composeStory: (pieces, theme) =>
       generate(
         {
           system: STORY_SYSTEM_PROMPT,
-          prompt: buildStoryPrompt(pieces),
+          prompt: buildStoryPrompt(pieces, theme),
           effort: "low",
           json: true,
         },

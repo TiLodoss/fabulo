@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
+import { isStoryTheme } from "@/lib/story/themes";
 import type { GameSettings } from "./lobby";
 import type { controlRound, castVote, saveSubmission } from "./rounds";
 import { LocalModeError } from "./service";
@@ -74,7 +75,11 @@ export async function readGameSettings(request: Request): Promise<GameSettings> 
   const isEmpty = (await request.clone().text()) === "";
   const body = isEmpty ? {} : await readJsonObject(request);
 
-  const readSetting = (name: keyof GameSettings, min: number, max: number) => {
+  const readSetting = (
+    name: Exclude<keyof GameSettings, "storyTheme">,
+    min: number,
+    max: number,
+  ) => {
     const value = body[name];
 
     if (value !== undefined && !isIntegerBetween(value, min, max)) {
@@ -84,10 +89,17 @@ export async function readGameSettings(request: Request): Promise<GameSettings> 
     return value;
   };
 
+  const { storyTheme = null } = body;
+
+  if (storyTheme !== null && !isStoryTheme(storyTheme)) {
+    throw invalidBody("`storyTheme` n’est pas valide.");
+  }
+
   return {
     roundCount: readSetting("roundCount", 1, MAX_ROUNDS),
     writingSeconds: readSetting("writingSeconds", 30, 600),
     votingSeconds: readSetting("votingSeconds", 15, 300),
+    storyTheme,
   };
 }
 

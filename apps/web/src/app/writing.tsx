@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorMessage, useSaveSubmission } from "@/lib/local-mode/queries";
 import type { GameState, RoundState } from "@/lib/local-mode/rounds";
+import { STORY_THEMES } from "@/lib/story/themes";
 import { useAutosave } from "@/lib/use-autosave";
 import { StoryParts } from "./story";
 import { styles } from "./styles";
@@ -13,13 +14,17 @@ const LAST_SAVE_MS = 1_000;
 type Props = {
   roomCode: string;
   story: GameState["story"];
+  storyTheme: GameState["storyTheme"];
   round: RoundState;
   remainingMs: number;
 };
 
-export function WritingPhase({ roomCode, story, round, remainingMs }: Props) {
+export function WritingPhase({ roomCode, story, storyTheme, round, remainingMs }: Props) {
   return (
     <>
+      {storyTheme ? (
+        <p style={styles.banner}>Thème de l’histoire&nbsp;: {STORY_THEMES[storyTheme]}</p>
+      ) : null}
       {story.length > 0 ? (
         <section aria-label="L’histoire jusqu’ici">
           <h2 style={styles.sectionTitle}>L’histoire jusqu’ici</h2>
@@ -44,7 +49,7 @@ export function WritingPhase({ roomCode, story, round, remainingMs }: Props) {
   );
 }
 
-function Editor({ roomCode, round, remainingMs }: Omit<Props, "story">) {
+function Editor({ roomCode, round, remainingMs }: Omit<Props, "story" | "storyTheme">) {
   // The server text only fills the field on load: it never replaces what is being typed.
   const [savedText] = useState(round.mySubmission?.text ?? "");
   const [text, setText] = useState(savedText);

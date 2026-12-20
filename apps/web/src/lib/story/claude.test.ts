@@ -82,6 +82,15 @@ describe("composeStory", () => {
       output_config: { effort: "low", format: { type: "json_schema" } },
     });
     expect(JSON.stringify(requests[0])).not.toContain("Nova");
+    expect(JSON.stringify(requests[0]!["messages"])).not.toContain("<theme>");
+  });
+
+  it("sends the theme", async () => {
+    const { provider, requests } = setup(message(JSON.stringify(story)));
+
+    await provider.composeStory(pieces, "horror");
+
+    expect(JSON.stringify(requests[0]!["messages"])).toContain("<theme>Histoire de peur</theme>");
   });
 
   it("does not retry a refusal", async () => {

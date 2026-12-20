@@ -15,6 +15,15 @@ describe("buildStoryPrompt", () => {
     const data = prompt.slice("<pieces>".length, -"</pieces>".length);
     expect(JSON.parse(data)).toEqual(["Once upon a time", hostile]);
   });
+
+  it("adds the theme chosen by the host, if any", () => {
+    const pieces = [{ roundNumber: 1, submissionId: "a", author: "Nova", text: "Once" }];
+
+    expect(buildStoryPrompt(pieces, "christmas")).toBe(
+      '<theme>Noël</theme>\n<pieces>["Once"]</pieces>',
+    );
+    expect(buildStoryPrompt(pieces, null)).toBe('<pieces>["Once"]</pieces>');
+  });
 });
 
 describe("buildIllustrationPrompt", () => {

@@ -11,6 +11,7 @@ import {
   type NextStep,
 } from "./round-rules";
 import { loadFinalStory, type FinalStory } from "@/lib/story/final-story";
+import { isStoryTheme, type StoryTheme } from "@/lib/story/themes";
 import type { StoryPiece } from "@/lib/story/types";
 import { LocalModeError } from "./service";
 
@@ -25,6 +26,8 @@ type Game = { room: ActorRoom; round: Round | null };
 
 export type GameState = {
   roundCount: number;
+  /** Chosen by the host, if any. */
+  storyTheme: StoryTheme | null;
   /** Winning pieces so far, including the current round once its results are known. */
   story: Array<{ roundNumber: number; text: string; author: string }>;
   /** Null once the game is finished. */
@@ -376,6 +379,7 @@ export async function toGameState({ room, round }: Game, now: Date): Promise<Gam
 
   return {
     roundCount: room.roundCount,
+    storyTheme: isStoryTheme(room.storyTheme) ? room.storyTheme : null,
     story: pieces.map(({ roundNumber, text, author }) => ({ roundNumber, text, author })),
     round: isFinished ? null : toRoundState(room, round, now),
     finalStory: isFinished ? await loadFinalStory(room, room.actorPlayer.role === "HOST") : null,

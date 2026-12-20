@@ -1,7 +1,7 @@
 import { prisma } from "@fabulo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getRoomState } from "@/lib/local-mode/lobby";
-import { castVote, saveSubmission } from "@/lib/local-mode/rounds";
+import { castVote, controlRound, saveSubmission } from "@/lib/local-mode/rounds";
 import { createGame, playGame, reachDeadline, type Member } from "@/test/local-mode/lobby";
 import { retryStory } from "./final-story";
 import { getCallCap, waitForStoryJobs } from "./job";
@@ -126,6 +126,19 @@ describe("offline generation", () => {
     expect(JSON.parse((await findStory(roomCode)).input)).toEqual([
       { roundNumber: 1, submissionId: ids["Winner"], author: "Captain", text: "Winner" },
     ]);
+  });
+
+  it.each(["mystery", null] as const)("gives the theme %s to the provider", async (storyTheme) => {
+    useFakeClaude();
+    const composeStory = vi.spyOn(fake.provider, "composeStory");
+    const { host } = await createGame(1, { roundCount: 1, storyTheme });
+    await saveSubmission(host, { roundNumber: 1, text: "Who did it?", final: true });
+    await controlRound(host, { action: "skip", roundNumber: 1, phase: "WRITING" });
+    await controlRound(host, { action: "skip", roundNumber: 1, phase: "RESULTS" });
+
+    expect(await generate(host)).toMatchObject({ status: "READY", title: "The composed story" });
+    expect(composeStory).toHaveBeenCalledTimes(1);
+    expect(composeStory).toHaveBeenCalledWith(expect.any(Array), storyTheme);
   });
 
   it("generates nothing without any winning piece", async () => {

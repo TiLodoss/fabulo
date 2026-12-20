@@ -94,6 +94,43 @@ describe("POST /rooms/:code/start", () => {
     expect(await response.json()).toMatchObject({ status: "IN_PROGRESS", canStart: false });
     await expectError(await call(startRoute, roomCode), 409, "GAME_ALREADY_STARTED");
   });
+
+  it("gives the story theme to every player", async () => {
+    const { roomCode, host, guest } = await createReadyLobby();
+    signIn(host.token);
+
+    const response = await call(startRoute, roomCode, '{"storyTheme":"christmas"}');
+
+    expect(await response.json()).toMatchObject({ game: { storyTheme: "christmas" } });
+    signIn(guest.token);
+    const state = await (await call(stateRoute, roomCode)).json();
+    expect(state.game.storyTheme).toBe("christmas");
+  });
+
+  it.each(["", "{}", '{"storyTheme":null}'])("has no theme with the body %j", async (body) => {
+    const { roomCode, host } = await createReadyLobby();
+    signIn(host.token);
+
+    const response = await call(startRoute, roomCode, body);
+
+    expect((await response.json()).game.storyTheme).toBeNull();
+  });
+
+  it.each(['"unknown"', '"toString"', '""', "1", '["christmas"]'])(
+    "refuses the theme %s and stays in the lobby",
+    async (theme) => {
+      const { roomCode, host } = await createReadyLobby();
+      signIn(host.token);
+
+      await expectError(
+        await call(startRoute, roomCode, `{"storyTheme":${theme}}`),
+        400,
+        "INVALID_BODY",
+      );
+
+      expect(await (await call(stateRoute, roomCode)).json()).toMatchObject({ status: "OPEN" });
+    },
+  );
 });
 
 describe("POST /rooms/:code/close", () => {

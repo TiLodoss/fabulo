@@ -14,7 +14,11 @@ function editor(page: Page) {
 }
 
 /** Ada hosts, Grace and Linus play: the game starts with these settings, in round 1. */
-async function startGame(newPlayer: () => Promise<Page>, rounds = "3"): Promise<Players> {
+async function startGame(
+  newPlayer: () => Promise<Page>,
+  rounds = "3",
+  theme = "Libre",
+): Promise<Players> {
   const host = await newPlayer();
   const roomCode = await createRoom(host, "Ada");
   const players = { roomCode, host, grace: await newPlayer(), linus: await newPlayer() };
@@ -28,6 +32,7 @@ async function startGame(newPlayer: () => Promise<Page>, rounds = "3"): Promise<
   }
 
   await host.getByLabel("Manches").selectOption(rounds);
+  await host.getByLabel("Thème de l’histoire").selectOption(theme);
   await expect(host.getByRole("button", { name: "Commencer la partie" })).toBeEnabled();
   await host.getByRole("button", { name: "Commencer la partie" }).click();
   await expect(phase(players.linus, "Écriture")).toBeVisible();
@@ -81,6 +86,7 @@ async function voteFor(page: Page, text: string): Promise<void> {
 test("a complete game, from the first round to the final story", async ({ newPlayer }) => {
   const { host, grace, linus } = await startGame(newPlayer, "2");
   await expect(phase(host, "Écriture")).toHaveText("Manche 1 sur 2 : Écriture");
+  await expect(host.getByText(/^Thème de l’histoire/)).toHaveCount(0);
 
   await write(grace, "Once upon a time, a baker never slept.");
   await expect(
@@ -141,6 +147,23 @@ test("a complete game, from the first round to the final story", async ({ newPla
   expect(html).toContain("<h1>Once upon a time</h1>");
   expect(html).toContain("The dragon became his apprentice.");
   expect(html.match(/<img src="data:image\/svg\+xml;base64,/g)).toHaveLength(2);
+});
+
+test("the theme chosen by the host is shown to everyone while writing", async ({ newPlayer }) => {
+  const { host, grace, linus } = await startGame(newPlayer, "2", "Science-fiction");
+  const theme = (page: Page) => page.getByText("Thème de l’histoire : Science-fiction");
+
+  for (const page of [host, grace, linus]) {
+    await expect(theme(page)).toBeVisible();
+  }
+  await grace.reload();
+  await expect(theme(grace)).toBeVisible();
+
+  // Nobody wrote: straight to the results, then to the next round.
+  await host.getByRole("button", { name: "Terminer l’écriture" }).click();
+  await host.getByRole("button", { name: "Manche suivante" }).click();
+  await expect(phase(grace, "Écriture")).toHaveText("Manche 2 sur 2 : Écriture");
+  await expect(theme(grace)).toBeVisible();
 });
 
 test("a refresh keeps the draft while writing, and the vote while voting", async ({

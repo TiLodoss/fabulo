@@ -159,9 +159,9 @@ ANTHROPIC_API_KEY="sk-ant-..."
 FABULO_STORY_MODEL="claude-opus-5-5"
 ```
 
-With a key, once a game ends, the server sends Anthropic the winning texts only (never usernames,
-nor the texts that lost): one request composes the title and smooths the sections for continuity, then
-one request per section draws an SVG illustration from a short scene description and the section text.
+With a key, once a game ends, the server sends Anthropic the winning texts and the theme chosen by the
+host, if any (never usernames, nor the texts that lost): one request composes the title and smooths the
+sections for continuity, then one request per section draws an SVG illustration from a short scene description and the section text.
 A refusal, an invalid or unsafe answer, or an unreachable API after 3 attempts falls back to the offline
 rendering of that part, and the host can retry those parts. The logs only record diagnostics (error
 code, attempts, model, duration, tokens), never texts or keys.
@@ -485,7 +485,8 @@ These endpoints require the session cookie of the room. They share the errors
 
 `ready` takes `{ "ready": true }` or `{ "ready": false }`. `start` takes optional settings:
 `{ "roundCount": 3, "writingSeconds": 120, "votingSeconds": 60 }` (1 to 10, 30 to 600 and 15 to 300;
-defaults shown), or `400 INVALID_BODY`. The other `POST` endpoints take no body.
+defaults shown) and `storyTheme`, one of the keys of `apps/web/src/lib/story/themes.ts`, such as `"christmas"`
+(`null`, the default, for no theme), or `400 INVALID_BODY`. The other `POST` endpoints take no body.
 The state is:
 
 ```json
@@ -549,6 +550,7 @@ The `game` part of the state, here during a vote:
 ```json
 {
   "roundCount": 3,
+  "storyTheme": "christmas",
   "story": [{ "roundNumber": 1, "text": "Once upon a time", "author": "Nova" }],
   "round": {
     "number": 2,
@@ -695,6 +697,7 @@ Important decisions and open questions are recorded in [`docs/decisions.md`](./d
 | 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future |
 | 08     | Christmas Theme (Temporary)       | ✅ Done   |
 | 09     | QR Code to Join a Room            | ✅ Done   |
+| 10     | Story Theme Chosen by the Host    | ✅ Done   |
 
 ---
 

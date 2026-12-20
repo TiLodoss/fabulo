@@ -1,5 +1,6 @@
 import { prisma } from "@fabulo/db";
 import { logger } from "@/lib/logger";
+import type { StoryTheme } from "@/lib/story/themes";
 import { assertHost, loadActorRoom, type LocalActor, type RoomPlayer } from "./actor";
 import { isOnline, isStale, needsHeartbeat, removeStalePlayers } from "./presence";
 import { createRound, syncGame, toGameState, type GameState } from "./rounds";
@@ -29,6 +30,8 @@ export type GameSettings = {
   roundCount?: number;
   writingSeconds?: number;
   votingSeconds?: number;
+  /** Null for a story without a theme. */
+  storyTheme?: StoryTheme | null;
 };
 
 /** The only definition of "can this lobby start", used by both the room state and the start. */

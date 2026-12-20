@@ -62,6 +62,7 @@ function RoundScreen({ session, game, round, receivedAt }: Props & { round: Roun
           key={round.number}
           roomCode={roomCode}
           story={game.story}
+          storyTheme={game.storyTheme}
           round={round}
           remainingMs={remainingMs}
         />

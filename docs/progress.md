@@ -8,7 +8,7 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 | 1        | Site en français              | direct, sans sprint | `feature/french-translation`        | ✅ Terminé |
 | 2        | Thème de Noël (temporaire)    | sprint 08           | `feature/sprint-08-christmas-theme` | ✅ Terminé |
 | 3        | Code QR pour rejoindre        | sprint 09           | `feature/sprint-09-qr-code`         | ✅ Terminé |
-| 4        | Thème d’histoire (choix hôte) | sprint 10           |                                     | 🔲 À faire |
+| 4        | Thème d’histoire (choix hôte) | sprint 10           | `feature/sprint-10-story-theme`     | ✅ Terminé |
 
 ## État de départ
 
@@ -33,3 +33,14 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 - Vérifié : 6 tests unitaires et 1 test E2E ajoutés (le code est décodé depuis une capture d’écran, puis le lien
   ouvert par un nouveau joueur), suite complète verte.
 - Pas vérifié : la lecture avec l’appareil photo d’un vrai téléphone.
+
+## 4. Thème d’histoire (sprint 10)
+
+- Liste « Thème de l’histoire » dans les réglages de la partie (« Libre » par défaut, 8 thèmes), rappel du thème
+  pendant l’écriture, et thème transmis à Claude pour l’histoire finale.
+- Migration : une colonne facultative sur `Room`, essayée sur une copie de base contenant une partie. Elle
+  s’applique seule au démarrage des conteneurs; avec `yarn dev`, lancer `yarn install`, `yarn db:generate` et
+  `yarn db:migrate:dev` une fois.
+- Vérifié : 25 tests unitaires et 1 test E2E ajoutés, suite complète verte.
+- Image Docker de production construite avec l’ensemble du lot : `scripts/smoke-image.sh` passe.
+- Pas vérifié : le résultat avec la vraie API Claude (aucune clé disponible, comme au sprint 05).

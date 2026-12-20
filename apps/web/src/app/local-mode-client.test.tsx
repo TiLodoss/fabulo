@@ -16,6 +16,7 @@ const room = {
 const getSession = vi.fn();
 const getRoom = vi.fn();
 const setReady = vi.fn();
+const startGame = vi.fn();
 
 function renderClient(): void {
   render(
@@ -28,8 +29,9 @@ function renderClient(): void {
 beforeEach(() => {
   getSession.mockImplementation(() => Response.json({ roomCode: "AB23CD", player }));
   getRoom.mockImplementation(() => Response.json(room));
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url === "/api/local/session") return getSession();
+    if (url.endsWith("/start")) return startGame(JSON.parse(String(init?.body)));
     return url.endsWith("/ready") ? setReady() : getRoom();
   });
 });
@@ -91,6 +93,34 @@ describe("room sharing", () => {
 });
 
 describe("lobby", () => {
+  it("starts with the theme chosen by the host, or without any", async () => {
+    const host = { ...player, role: "HOST" };
+    getSession.mockImplementation(() => Response.json({ roomCode: "AB23CD", player: host }));
+    getRoom.mockImplementation(() => Response.json({ ...room, canStart: true, players: [host] }));
+    startGame.mockImplementation(() => Response.json({ error: "Nope." }, { status: 500 }));
+
+    renderClient();
+    const start = await screen.findByRole("button", { name: "Commencer la partie" });
+    const themes = screen.getByLabelText("Thème de l’histoire");
+    expect(themes).toHaveDisplayValue("Libre");
+    fireEvent.click(start);
+    await screen.findByText("Nope.");
+    expect(startGame).toHaveBeenLastCalledWith(expect.objectContaining({ storyTheme: null }));
+
+    fireEvent.change(themes, { target: { value: "christmas" } });
+    expect(themes).toHaveDisplayValue("Noël");
+    await waitFor(() => expect(start).toBeEnabled());
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(startGame).toHaveBeenLastCalledWith({
+        roundCount: 3,
+        writingSeconds: 120,
+        votingSeconds: 60,
+        storyTheme: "christmas",
+      }),
+    );
+  });
+
   it("shows the player ready at once, and goes back if the server refuses", async () => {
     let answer: (response: Response) => void = () => {};
     setReady.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));

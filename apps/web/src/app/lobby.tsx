@@ -1,12 +1,13 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
-import type { LocalRoomState } from "@/lib/local-mode/lobby";
+import type { GameSettings, LocalRoomState } from "@/lib/local-mode/lobby";
 import {
   type LocalSession,
   errorMessage,
   useSetReady,
   useStartGame,
 } from "@/lib/local-mode/queries";
+import { isStoryTheme, STORY_THEMES } from "@/lib/story/themes";
 import { styles } from "./styles";
 import { Button, ErrorMessage } from "./ui";
 
@@ -115,7 +116,12 @@ const SETTINGS = [
   { name: "votingSeconds", label: "Temps de vote", options: [15, 30, 45, 60, 90, 120, 180, 300] },
 ] as const;
 
-const DEFAULT_SETTINGS = { roundCount: 3, writingSeconds: 120, votingSeconds: 60 };
+const DEFAULT_SETTINGS: Required<GameSettings> = {
+  roundCount: 3,
+  writingSeconds: 120,
+  votingSeconds: 60,
+  storyTheme: null,
+};
 
 function formatOption(name: (typeof SETTINGS)[number]["name"], value: number): string {
   if (name === "roundCount") {
@@ -134,22 +140,46 @@ function HostControls({ room }: { room: LocalRoomState }) {
       <ErrorMessage message={errorMessage(startGame.error)} />
       <fieldset style={styles.settings}>
         <legend style={styles.legend}>Réglages de la partie</legend>
-        {SETTINGS.map(({ name, label, options }) => (
-          <label key={name} style={styles.label}>
-            {label}
-            <select
-              style={styles.input}
-              value={settings[name]}
-              onChange={(event) => setSettings({ ...settings, [name]: Number(event.target.value) })}
-            >
-              {options.map((value) => (
-                <option key={value} value={value}>
-                  {formatOption(name, value)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
+        <div style={styles.settingsRow}>
+          {SETTINGS.map(({ name, label, options }) => (
+            <label key={name} style={styles.label}>
+              {label}
+              <select
+                style={styles.input}
+                value={settings[name]}
+                onChange={(event) =>
+                  setSettings({ ...settings, [name]: Number(event.target.value) })
+                }
+              >
+                {options.map((value) => (
+                  <option key={value} value={value}>
+                    {formatOption(name, value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+        <label style={styles.label}>
+          Thème de l’histoire
+          <select
+            style={styles.input}
+            value={settings.storyTheme ?? ""}
+            onChange={({ target }) =>
+              setSettings({
+                ...settings,
+                storyTheme: isStoryTheme(target.value) ? target.value : null,
+              })
+            }
+          >
+            <option value="">Libre</option>
+            {Object.entries(STORY_THEMES).map(([theme, label]) => (
+              <option key={theme} value={theme}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
       </fieldset>
       <p style={styles.caption} role="status">
         {room.canStart ? "Tout le monde est prêt." : getWaitingReason(room)}
