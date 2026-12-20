@@ -14,6 +14,22 @@ COPY packages/ui/package.json ./packages/ui/
 COPY packages/query/package.json ./packages/query/
 RUN yarn install --immutable
 
+# Development server, only built by docker-compose.yml, which mounts the sources over this copy.
+# Runs as node (uid 1000), so that the files written to the mounts (new migrations) belong to the usual user.
+FROM base AS dev
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV CHECKPOINT_DISABLE=1
+RUN mkdir /data && chown node:node /app /data
+USER node
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node . .
+# Also caches Yarn in the image: no download at startup.
+RUN yarn db:generate
+EXPOSE 3000
+# The schema may have changed since the build: generate the client and apply the migrations first.
+CMD ["sh", "-c", "yarn db:generate && yarn db:migrate && exec yarn workspace @fabulo/web dev"]
+
 # Stage 3: build the monorepo
 FROM base AS builder
 WORKDIR /app

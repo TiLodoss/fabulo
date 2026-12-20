@@ -1,25 +1,32 @@
-# Runs a promoted Fabulo image on the host. See docs/release.md.
-#   cp .env.example fabulo.env    # then set LOCAL_MODE_TOKEN_SECRET (and the other settings) in it
-#   docker compose up -d
-# Deploy or roll back after running the Promote workflow:
-#   docker compose pull && docker compose up -d
-# FABULO_TAG selects the environment tag to run (default: production, or staging).
+# Local development: the Next.js dev server in a container, with hot reload. Nothing to install but Docker.
+#   cp .env.example .env          # optional settings, such as ANTHROPIC_API_KEY
+#   docker compose up --build     # then open http://localhost:3000
+# The sources below are mounted. After changing anything else (dependencies, configuration), run it again
+# with --build. To run a released image on a host, see docker-compose-deploy.yml.
+name: fabulo-dev
+
 services:
   fabulo:
-    image: ghcr.io/tilodoss/fabulo:${FABULO_TAG:-production}
-    restart: unless-stopped
+    build:
+      context: .
+      target: dev
+    init: true
     ports:
       - "3000:3000"
-    env_file: fabulo.env
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # On the volume, separate from the database used by `yarn dev` on the machine.
+      DATABASE_URL: file:/data/fabulo-dev.db
     volumes:
-      - fabulo-data:/data
-    # Same check as the image's HEALTHCHECK: /api/health answers 503 when the database fails.
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
-      interval: 30s
-      timeout: 5s
-      start_period: 30s
-      retries: 3
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/public:/app/apps/web/public
+      - ./packages/db/prisma:/app/packages/db/prisma
+      - ./packages/db/src:/app/packages/db/src
+      - ./packages/query/src:/app/packages/query/src
+      - ./packages/ui/src:/app/packages/ui/src
+      - fabulo-dev-data:/data
 
 volumes:
-  fabulo-data:
+  fabulo-dev-data:

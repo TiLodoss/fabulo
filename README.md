@@ -187,6 +187,22 @@ yarn format
 The web app is available at [http://localhost:3000](http://localhost:3000).  
 The health endpoint is available at [http://localhost:3000/api/health](http://localhost:3000/api/health).
 
+### With Docker
+
+[`docker-compose.yml`](./docker-compose.yml) runs the same development server in a container, with hot reload:
+only Docker is needed, and the steps of [Getting Started](#getting-started) can be skipped.
+
+```bash
+cp .env.example .env         # optional: settings such as ANTHROPIC_API_KEY (ignored by git)
+docker compose up --build    # then open http://localhost:3000
+docker compose down          # add -v to delete the database too
+```
+
+The migrations are applied at startup, to a database on a Docker volume, separate from the one of `yarn dev`.
+The sources are mounted; after changing dependencies or configuration files, run it again with `--build`.
+After changing `.env`, run `docker compose up` again. `yarn dev` does not read this `.env`, but
+`apps/web/.env.local`. Both use port 3000: run one at a time.
+
 ---
 
 ## Testing
@@ -306,12 +322,12 @@ the app answers on the Windows address, and allow port 3000 in the Windows firew
 
 ### 4. Generate the Story with Claude
 
-Add `ANTHROPIC_API_KEY` to `apps/web/.env.local` (see [Story Generation](#story-generation)), restart
-`yarn dev`, and play a game to the end. The story should be rewritten as one text, with drawings that match
-each section. The server logs one `Story part generated` line for the text, then one per illustration, with
-the duration and tokens used; `Story part made offline` means Claude failed for that part. A game costs one
-call for the text and one per section; set `FABULO_STORY_MODEL` to compare a cheaper model. Without the key,
-the offline story is used.
+Add `ANTHROPIC_API_KEY` to `apps/web/.env.local` (see [Story Generation](#story-generation)) and restart
+`yarn dev`, or to `.env` [with Docker](#with-docker), and play a game to the end. The story should be
+rewritten as one text, with drawings that match each section. The server logs one `Story part generated`
+line for the text, then one per illustration, with the duration and tokens used; `Story part made offline`
+means Claude failed for that part. A game costs one call for the text and one per section; set
+`FABULO_STORY_MODEL` to compare a cheaper model. Without the key, the offline story is used.
 
 ### 5. Test the Docker Image
 
@@ -330,8 +346,9 @@ docker build -t fabulo --build-arg APP_VERSION=local .
 scripts/smoke-image.sh fabulo   # uses port 3000; set SMOKE_PORT to use another one
 ```
 
-To run it the way the host does, with [`docker-compose.yml`](./docker-compose.yml), give the local image
-the name the compose file expects and create the settings file (ignored by git):
+To run it the way the host does, with [`docker-compose-deploy.yml`](./docker-compose-deploy.yml), give the
+local image the name the compose file expects and create the settings file (ignored by git). Stop the development
+server first, as it uses the same port:
 
 ```bash
 docker tag fabulo ghcr.io/tilodoss/fabulo:local
@@ -339,13 +356,13 @@ cp .env.example fabulo.env
 # In fabulo.env: set LOCAL_MODE_TOKEN_SECRET (openssl rand -base64 32), and
 # LOCAL_MODE_SECURE_COOKIES=false to play over plain HTTP.
 
-FABULO_TAG=local docker compose up -d
+FABULO_TAG=local docker compose -f docker-compose-deploy.yml up -d
 curl http://localhost:3000/api/health    # {"status":"ok","database":"ok","version":"local",...}
 
 # The post-deploy smoke tests, against the running container
 E2E_BASE_URL=http://localhost:3000 yarn workspace @fabulo/web test:e2e
 
-docker compose down      # add -v to delete the database volume too
+docker compose -f docker-compose-deploy.yml down    # add -v to delete the database volume too
 ```
 
 The container is a production server, so you can also play on it from phones (step 3), as the players of a
@@ -654,7 +671,8 @@ container over plain HTTP on your local network (for example `http://192.168.1.2
 `-e LOCAL_MODE_SECURE_COOKIES="false"`. Keep the default when the app is served over HTTPS.
 
 Releases are published to `ghcr.io/tilodoss/fabulo` by pushing a `vX.Y.Z` tag, then promoted to staging
-or production with the Promote workflow and run on the host with [`docker-compose.yml`](./docker-compose.yml).
+or production with the Promote workflow and run on the host with
+[`docker-compose-deploy.yml`](./docker-compose-deploy.yml).
 The [release runbook](./docs/release.md) covers the settings and secrets, the release checklist, deploying,
 smoke tests, rollback, backups and what to do when the health check fails.
 
