@@ -67,6 +67,7 @@ export function offlineIllustration(text: string): string {
 export const offlineProvider: StoryProvider = {
   name: "offline",
   model: null,
+  illustrationModel: null,
   composeStory: async (pieces) => ({
     value: offlineStory(pieces),
     attempts: 0,

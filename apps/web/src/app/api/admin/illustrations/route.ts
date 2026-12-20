@@ -8,11 +8,12 @@ import { getStoryProvider } from "@/lib/story/provider";
 export async function GET(request: Request) {
   try {
     requireAdmin(request);
-    const { name, model } = getStoryProvider();
+    const { name, model, illustrationModel } = getStoryProvider();
 
     return NextResponse.json({
       provider: name,
       model,
+      illustrationModel,
       style: ILLUSTRATION_STYLE,
     } satisfies LabConfig);
   } catch (error) {

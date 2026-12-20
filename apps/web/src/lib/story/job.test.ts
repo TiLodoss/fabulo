@@ -37,6 +37,7 @@ function useFakeClaude(overrides: Partial<StoryProvider> = {}) {
   fake.provider = {
     name: "claude",
     model: "claude-test",
+    illustrationModel: "claude-test-drawing",
     composeStory: async (pieces) => {
       calls.compose += 1;
       return generated({

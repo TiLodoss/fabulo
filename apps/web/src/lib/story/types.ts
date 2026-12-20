@@ -1,3 +1,4 @@
+import type { IllustrationModel } from "./models";
 import type { StoryTheme } from "./themes";
 
 /** A winning piece of the game, as stored when the game ends. */
@@ -25,6 +26,8 @@ export type DrawingContext = {
   reference?: string | null;
   /** Replaces the usual style, for a try on the admin page. */
   style?: string;
+  /** Replaces the configured model, for a try on the admin page. */
+  model?: IllustrationModel;
 };
 
 /** A provider output with the diagnostics worth keeping. */
@@ -39,8 +42,10 @@ export type ProviderName = "claude" | "offline";
 
 export interface StoryProvider {
   name: ProviderName;
-  /** Null for the offline provider. */
+  /** Writes the story. Null for the offline provider. */
   model: string | null;
+  /** Draws the illustrations, as shown in the logs. Null for the offline provider. */
+  illustrationModel: string | null;
   /** The theme chosen by the host, if any, guides the tone. */
   composeStory(pieces: StoryPiece[], theme?: StoryTheme | null): Promise<Generated<ComposedStory>>;
   /** Returns a validated SVG document. */

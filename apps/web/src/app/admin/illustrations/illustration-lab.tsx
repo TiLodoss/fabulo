@@ -3,6 +3,7 @@
 import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
 import type { LabConfig, LabDrawing, LabStory } from "@/lib/admin/illustrations";
 import { forEachLimited } from "@/lib/for-each-limited";
+import { ILLUSTRATION_MODELS, type IllustrationModelKey } from "@/lib/story/models";
 import { STORY_THEMES, type StoryTheme } from "@/lib/story/themes";
 import { styles } from "../../styles";
 import { Button, ErrorMessage } from "../../ui";
@@ -30,14 +31,30 @@ const lab = {
     gap: "1rem",
   },
   row: { display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" },
+  version: {
+    border: "1px solid currentColor",
+    borderRadius: "0.5rem",
+    padding: "0.25rem 0.6rem",
+    font: "inherit",
+    fontSize: "0.85rem",
+    color: "inherit",
+    background: "none",
+    cursor: "pointer",
+  },
+  shownVersion: { fontWeight: 700, boxShadow: "inset 0 0 0 1px currentColor" },
 } satisfies Record<string, CSSProperties>;
+
+/** A drawing with what made it, so that the models can be compared on the same scene. */
+type Version = LabDrawing & { label: string; model: IllustrationModelKey | "" };
 
 type Scene = {
   id: number;
   /** The passage of the story. Empty for a scene described directly. */
   text: string;
   imagePrompt: string;
-  drawing: LabDrawing | null;
+  versions: Version[];
+  /** Index of the version shown. */
+  shown: number;
   isDrawing: boolean;
   error: string | null;
 };
@@ -50,7 +67,8 @@ function newScene(scene: Partial<Scene> = {}): Scene {
     id: lastId,
     text: "",
     imagePrompt: "",
-    drawing: null,
+    versions: [],
+    shown: 0,
     isDrawing: false,
     error: null,
     ...scene,
@@ -89,6 +107,16 @@ const messageOf = (error: unknown) =>
 const describeCost = ({ attempts, durationMs, inputTokens, outputTokens }: LabDrawing | LabStory) =>
   `${attempts > 1 ? `${attempts} essais · ` : ""}${Math.round(durationMs / 1_000)} s · ${inputTokens.toLocaleString("fr-CA")} jetons lus · ${outputTokens.toLocaleString("fr-CA")} jetons écrits`;
 
+/** Null when the price is unknown: the model comes from the server settings. */
+function priceOf({ model, inputTokens, outputTokens }: Version): string | null {
+  if (!model) return null;
+  const { input, output } = ILLUSTRATION_MODELS[model];
+  const dollars = (inputTokens * input + outputTokens * output) / 1_000_000;
+  return `≈ ${dollars.toLocaleString("fr-CA", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} $ US`;
+}
+
+const shownVersion = (scene: Scene | undefined) => scene?.versions[scene.shown];
+
 export function IllustrationLab() {
   const [session, setSession] = useState<{ password: string; config: LabConfig } | null>(null);
   const [password, setPassword] = useState("");
@@ -120,7 +148,7 @@ export function IllustrationLab() {
         <p style={styles.subtitle}>
           {session
             ? session.config.provider === "claude"
-              ? `Dessins par ${session.config.model}. Chaque dessin utilise les crédits de la clé d’API.`
+              ? `Histoire par ${session.config.model}, dessins par ${session.config.illustrationModel}. Chaque essai utilise les crédits de la clé d’API.`
               : "Aucune clé d’API n’est configurée : seuls les paysages hors ligne sont disponibles."
             : "Génère des illustrations sans jouer de partie."}
         </p>
@@ -128,7 +156,7 @@ export function IllustrationLab() {
       <ErrorMessage message={error} />
 
       {session ? (
-        <Workbench password={session.password} defaultStyle={session.config.style} />
+        <Workbench password={session.password} config={session.config} />
       ) : (
         <form
           style={{ ...styles.card, maxWidth: "24rem", margin: "0 auto" }}
@@ -156,7 +184,9 @@ export function IllustrationLab() {
   );
 }
 
-function Workbench({ password, defaultStyle }: { password: string; defaultStyle: string }) {
+function Workbench({ password, config }: { password: string; config: LabConfig }) {
+  const defaultStyle = config.style;
+  const [model, setModel] = useState<IllustrationModelKey | "">("");
   const [passages, setPassages] = useState(SAMPLES.join("\n\n"));
   const [theme, setTheme] = useState<StoryTheme | "">("");
   const [style, setStyle] = useState(defaultStyle);
@@ -189,8 +219,25 @@ function Workbench({ password, defaultStyle }: { password: string; defaultStyle:
         artDirection: sheet,
         style,
         reference,
+        model: model || null,
       });
-      update(scene.id, { drawing, isDrawing: false });
+      const version: Version = {
+        ...drawing,
+        model,
+        label: model ? ILLUSTRATION_MODELS[model].label : "Réglage du serveur",
+      };
+      setScenes((current) =>
+        current.map((entry) =>
+          entry.id === scene.id
+            ? {
+                ...entry,
+                versions: [...entry.versions, version],
+                shown: entry.versions.length,
+                isDrawing: false,
+              }
+            : entry,
+        ),
+      );
       return drawing;
     } catch (failure) {
       update(scene.id, { error: messageOf(failure), isDrawing: false });
@@ -276,6 +323,25 @@ function Workbench({ password, defaultStyle }: { password: string; defaultStyle:
             ))}
           </select>
         </label>
+        {config.provider === "claude" ? (
+          <label style={styles.label}>
+            Modèle des dessins (l’histoire garde le sien)
+            <select
+              style={styles.input}
+              value={model}
+              disabled={isLocked}
+              onChange={(event) => setModel(event.target.value as IllustrationModelKey | "")}
+            >
+              <option value="">Réglage du serveur ({config.illustrationModel})</option>
+              {Object.entries(ILLUSTRATION_MODELS).map(([key, { label, input, output }]) => (
+                <option key={key} value={key}>
+                  {label} – {input.toLocaleString("fr-CA")} $ / {output.toLocaleString("fr-CA")} $
+                  par million de jetons
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <div style={lab.row}>
           <Button
             disabled={cannotStart}
@@ -359,61 +425,96 @@ function Workbench({ password, defaultStyle }: { password: string; defaultStyle:
               >
                 Dessiner toute la série
               </Button>
+              <span style={styles.caption}>
+                Change de modèle puis redessine&nbsp;: chaque scène garde ses versions.
+              </span>
             </div>
           </section>
           <ol style={lab.scenes} aria-label="Scènes">
-            {scenes.map((scene, index) => (
-              <li key={scene.id} style={styles.card}>
-                <div style={styles.illustration}>
-                  {scene.drawing ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`data:image/svg+xml,${encodeURIComponent(scene.drawing.image)}`}
-                      alt={scene.imagePrompt}
-                      style={{
-                        ...styles.illustrationImage,
-                        ...(scene.isDrawing && { opacity: 0.35 }),
-                      }}
+            {scenes.map((scene, index) => {
+              const version = shownVersion(scene);
+              return (
+                <li key={scene.id} style={styles.card}>
+                  <div style={styles.illustration}>
+                    {version ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`data:image/svg+xml,${encodeURIComponent(version.image)}`}
+                        alt={scene.imagePrompt}
+                        style={{
+                          ...styles.illustrationImage,
+                          ...(scene.isDrawing && { opacity: 0.35 }),
+                        }}
+                      />
+                    ) : (
+                      <span style={styles.caption}>
+                        {scene.isDrawing ? "Dessin en cours…" : "Pas encore dessinée"}
+                      </span>
+                    )}
+                  </div>
+                  {scene.versions.length > 1 ? (
+                    <div
+                      style={lab.row}
+                      role="group"
+                      aria-label={`Versions de la scène ${index + 1}`}
+                    >
+                      {scene.versions.map(({ label }, position) => (
+                        <button
+                          key={position}
+                          type="button"
+                          aria-pressed={position === scene.shown}
+                          style={{
+                            ...lab.version,
+                            ...(position === scene.shown && lab.shownVersion),
+                          }}
+                          onClick={() => update(scene.id, { shown: position })}
+                        >
+                          {position + 1}. {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <p style={styles.caption} role="status">
+                    {scene.isDrawing
+                      ? "Dessin en cours…"
+                      : version
+                        ? [
+                            version.label,
+                            describeCost(version),
+                            priceOf(version),
+                            `${Math.round(version.svg.length / 1_000)} Ko`,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : null}
+                  </p>
+                  <ErrorMessage message={scene.error ?? undefined} />
+                  {scene.text ? <p style={styles.storyText}>{scene.text}</p> : null}
+                  <label style={styles.label}>
+                    Description de la scène {index + 1}
+                    <textarea
+                      style={styles.textarea}
+                      rows={5}
+                      value={scene.imagePrompt}
+                      onChange={(event) => update(scene.id, { imagePrompt: event.target.value })}
                     />
-                  ) : (
-                    <span style={styles.caption}>
-                      {scene.isDrawing ? "Dessin en cours…" : "Pas encore dessinée"}
-                    </span>
-                  )}
-                </div>
-                <p style={styles.caption} role="status">
-                  {scene.isDrawing
-                    ? "Dessin en cours…"
-                    : scene.drawing
-                      ? `${describeCost(scene.drawing)} · ${Math.round(scene.drawing.svg.length / 1_000)} Ko`
-                      : null}
-                </p>
-                <ErrorMessage message={scene.error ?? undefined} />
-                {scene.text ? <p style={styles.storyText}>{scene.text}</p> : null}
-                <label style={styles.label}>
-                  Description de la scène {index + 1}
-                  <textarea
-                    style={styles.textarea}
-                    rows={5}
-                    value={scene.imagePrompt}
-                    onChange={(event) => update(scene.id, { imagePrompt: event.target.value })}
-                  />
-                </label>
-                <Button
-                  secondary
-                  disabled={isLocked || scene.imagePrompt.trim() === ""}
-                  onClick={() =>
-                    void draw(
-                      scene,
-                      artDirection,
-                      index === 0 ? null : (scenes[0]?.drawing?.svg ?? null),
-                    )
-                  }
-                >
-                  Redessiner
-                </Button>
-              </li>
-            ))}
+                  </label>
+                  <Button
+                    secondary
+                    disabled={isLocked || scene.imagePrompt.trim() === ""}
+                    onClick={() =>
+                      void draw(
+                        scene,
+                        artDirection,
+                        index === 0 ? null : (shownVersion(scenes[0])?.svg ?? null),
+                      )
+                    }
+                  >
+                    Redessiner
+                  </Button>
+                </li>
+              );
+            })}
           </ol>
         </>
       ) : null}

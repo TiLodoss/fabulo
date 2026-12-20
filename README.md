@@ -157,6 +157,14 @@ ANTHROPIC_API_KEY="sk-ant-..."
 
 # Optional. Default: claude-opus-5-5
 FABULO_STORY_MODEL="claude-opus-5-5"
+
+# Optional. Draws the illustrations; default: the model of the story
+FABULO_ILLUSTRATION_MODEL="claude-opus-5-5"
+
+# Optional. Fast mode for the illustrations: faster, at twice the price. The Anthropic account needs a fast mode
+# rate limit above zero; otherwise they are drawn at the usual speed. Sonnet and Haiku refuse it: every drawing
+# would then be made offline
+FABULO_ILLUSTRATION_FAST="true"
 ```
 
 With a key, once a game ends, the server sends Anthropic the winning texts and the theme chosen by the
@@ -176,7 +184,9 @@ this page, and it answers 404 while the password is not set. From texts separate
 
 - make a whole series exactly as at the end of a game (story, visual sheet, then drawings);
 - draw the texts as they are, as image descriptions;
-- draw one scene again after editing its description, the visual sheet or the style.
+- draw one scene again after editing its description, the visual sheet or the style;
+- draw with another model (Opus, Opus in fast mode, Sonnet or Haiku). Each scene keeps its versions, with
+  their duration, tokens and estimated price.
 
 Nothing is stored, and each drawing shows its duration and tokens. A style edited there only applies to that
 page: to keep it, copy it into `ILLUSTRATION_STYLE` in `apps/web/src/lib/story/prompts.ts`.
@@ -342,7 +352,7 @@ Add `ANTHROPIC_API_KEY` to `apps/web/.env.local` (see [Story Generation](#story-
 rewritten as one text, with drawings that match each section. The server logs one `Story part generated`
 line for the text, then one per illustration, with the duration and tokens used; `Story part made offline`
 means Claude failed for that part. A game costs one call for the text and one per section; set
-`FABULO_STORY_MODEL` to compare a cheaper model. Without the key, the offline story is used.
+`FABULO_STORY_MODEL` or `FABULO_ILLUSTRATION_MODEL` to compare a cheaper model. Without the key, the offline story is used.
 
 ### 5. Test the Docker Image
 

@@ -24,7 +24,7 @@ These were decided by default to keep moving; they deserve a look.
    rejoin. Lengthen the delay if this proves annoying at real parties.
 5. **Waiting time of the illustrations.** Measured on 7 real drawings with Opus 5.5: 80 to 200 s each, so
    3 to 6 minutes for 3 sections, the first one being drawn alone (D-46), and more for 10. They appear one by
-   one. A faster, cheaper model may be enough (`FABULO_STORY_MODEL`): compare on `/admin/illustrations`.
+   one. A faster model may be enough (`FABULO_ILLUSTRATION_MODEL`, D-49): compare on `/admin/illustrations`.
 
 ## Process
 
@@ -384,3 +384,12 @@ in development too since the server is open to the local network. The password g
 protect against cross-site requests. Nothing is stored, failures are shown instead of being replaced by an
 offline drawing, and the style can be edited for a try. There is no rate limit on the password: the
 documentation asks for a long random one.
+
+### D-49 A model of their own for the illustrations — Applied
+
+The drawings take nearly all the time and tokens of a story, while its text takes about 15 s and writes the
+visual sheet that keeps the series consistent (D-46). `FABULO_ILLUSTRATION_MODEL` and
+`FABULO_ILLUSTRATION_FAST` only change the drawings; unset, nothing changes. The admin page picks from a closed
+list (`ILLUSTRATION_MODELS`, with the prices used for its estimates) and keeps every version of a scene to
+compare them. Fast mode has its own rate limit, zero on an account without access: a game then goes on at the
+usual speed, while the admin page shows the error, as a silent change would spoil the comparison. Haiku gets no server-side fallback: the API has none for it.

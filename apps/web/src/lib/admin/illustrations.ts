@@ -1,6 +1,7 @@
 import type { NextResponse } from "next/server";
 import { errorResponse, invalidBody, readJsonObject } from "@/lib/local-mode/http";
 import { LocalModeError } from "@/lib/local-mode/service";
+import { ILLUSTRATION_MODELS, isIllustrationModelKey } from "@/lib/story/models";
 import { isSafeSvg } from "@/lib/story/svg";
 import { isStoryTheme, type StoryTheme } from "@/lib/story/themes";
 import {
@@ -21,7 +22,12 @@ type Diagnostics = {
 };
 
 /** Answer of `GET /api/admin/illustrations`. */
-export type LabConfig = { provider: string; model: string | null; style: string };
+export type LabConfig = {
+  provider: string;
+  model: string | null;
+  illustrationModel: string | null;
+  style: string;
+};
 /** Answer of `POST /api/admin/illustrations/story`. */
 export type LabStory = ComposedStory & Diagnostics;
 /** Answer of `POST /api/admin/illustrations/draw`: as drawn (for a reference), and as shown. */
@@ -85,7 +91,7 @@ export async function readDrawing(
 ): Promise<{ section: StorySectionInput; context: DrawingContext }> {
   const body = await readJsonObject(request);
   const imagePrompt = readText(body, "imagePrompt", 2_000);
-  const reference = body["reference"] ?? null;
+  const { reference = null, model = null } = body;
 
   if (!imagePrompt) {
     throw invalidBody("`imagePrompt` ne peut pas être vide.");
@@ -95,12 +101,19 @@ export async function readDrawing(
     throw invalidBody("`reference` doit être un dessin déjà généré.");
   }
 
+  if (model !== null && !isIllustrationModelKey(model)) {
+    throw invalidBody("`model` n’est pas valide.");
+  }
+
   return {
     section: { imagePrompt, text: readText(body, "text", 2_000) },
     context: {
       artDirection: readText(body, "artDirection", 5_000) || null,
       reference,
       style: readText(body, "style", 10_000) || undefined,
+      model: model
+        ? { id: ILLUSTRATION_MODELS[model].id, fast: ILLUSTRATION_MODELS[model].fast }
+        : undefined,
     },
   };
 }

@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { describeModel, type IllustrationModel } from "./models";
 import {
   buildIllustrationPrompt,
   buildIllustrationSystemPrompt,
@@ -23,7 +24,11 @@ const MAX_RETRY_DELAY_MS = 10_000;
 
 type Options = {
   apiKey: string;
+  /** Writes the story and its visual sheet. */
   model?: string;
+  /** Draws the illustrations. Default: the model that writes the story. */
+  illustrationModel?: string;
+  fastIllustrations?: boolean;
   /** Per attempt. */
   timeoutMs?: { story: number; illustration: number };
   /** For tests. */
@@ -116,6 +121,10 @@ export function parseStory(text: string, pieceCount: number): ComposedStory | nu
 
 export function createClaudeProvider(options: Options): StoryProvider {
   const model = options.model || DEFAULT_STORY_MODEL;
+  const illustrationModel: IllustrationModel = {
+    id: options.illustrationModel || model,
+    fast: options.fastIllustrations ?? false,
+  };
   const timeoutMs = options.timeoutMs ?? { story: 90_000, illustration: 300_000 };
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const client = new Anthropic({ apiKey: options.apiKey, maxRetries: 0, fetch: options.fetch });
@@ -123,6 +132,9 @@ export function createClaudeProvider(options: Options): StoryProvider {
   /** One call, with up to MAX_ATTEMPTS attempts. A refusal is final: retrying would not help. */
   async function generate<T>(
     request: {
+      model: IllustrationModel;
+      /** Goes on at the usual speed when fast mode is rate limited. */
+      canSlowDown?: boolean;
       system: string;
       prompt: string;
       effort: "low" | "medium";
@@ -135,6 +147,7 @@ export function createClaudeProvider(options: Options): StoryProvider {
   ): Promise<Generated<T>> {
     let inputTokens = 0;
     let outputTokens = 0;
+    let { fast } = request.model;
 
     for (let attempt = 1; ; attempt += 1) {
       let code: GenerationErrorCode = "INVALID_OUTPUT";
@@ -143,7 +156,8 @@ export function createClaudeProvider(options: Options): StoryProvider {
       try {
         const message = await client.beta.messages.create(
           {
-            model,
+            model: request.model.id,
+            ...(fast && { speed: "fast" as const }),
             max_tokens: request.maxTokens,
             system: request.system,
             messages: [{ role: "user", content: request.prompt }],
@@ -151,9 +165,12 @@ export function createClaudeProvider(options: Options): StoryProvider {
               effort: request.effort,
               ...(request.json && { format: { type: "json_schema", schema: STORY_SCHEMA } }),
             },
-            // A policy decline is retried server-side on the model Anthropic recommends.
-            betas: ["server-side-fallback-2026-07-01"],
-            fallbacks: "default",
+            // A policy decline is retried server-side on the model Anthropic recommends, except on
+            // Haiku, which has none.
+            ...(!request.model.id.startsWith("claude-haiku") && {
+              betas: ["server-side-fallback-2026-07-01"],
+              fallbacks: "default" as const,
+            }),
           },
           { timeout },
         );
@@ -178,6 +195,11 @@ export function createClaudeProvider(options: Options): StoryProvider {
         }
         code = toErrorCode(error);
         delay = retryAfterMs(error) ?? delay;
+        // Fast mode has its own rate limit, which is zero for accounts without access to it.
+        if (code === "RATE_LIMITED" && fast && request.canSlowDown) {
+          fast = false;
+          delay = 0;
+        }
       }
 
       if (!RETRYABLE.includes(code) || attempt >= MAX_ATTEMPTS) {
@@ -190,9 +212,11 @@ export function createClaudeProvider(options: Options): StoryProvider {
   return {
     name: "claude",
     model,
+    illustrationModel: describeModel(illustrationModel),
     composeStory: (pieces, theme) =>
       generate(
         {
+          model: { id: model, fast: false },
           system: STORY_SYSTEM_PROMPT,
           prompt: buildStoryPrompt(pieces, theme),
           effort: "low",
@@ -205,6 +229,9 @@ export function createClaudeProvider(options: Options): StoryProvider {
     drawIllustration: (section, context) =>
       generate(
         {
+          model: context?.model ?? illustrationModel,
+          // A try on the admin page compares the models: it must not change speed silently.
+          canSlowDown: !context?.model,
           system: buildIllustrationSystemPrompt(context?.style),
           prompt: buildIllustrationPrompt(section, context),
           effort: "medium",

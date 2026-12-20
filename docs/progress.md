@@ -62,3 +62,6 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
   `yarn db:migrate:dev` une fois.
 - Vérifié avec la vraie API Claude : deux histoires de 3 scènes et un dessin seul, de 80 à 200 s par dessin.
 - Pas vérifié : la fluidité des animations sur un vrai téléphone.
+- Modèle des dessins réglable à part (`FABULO_ILLUSTRATION_MODEL`, `FABULO_ILLUSTRATION_FAST`), avec un
+  sélecteur sur la page d’essai. Opus, Sonnet et Haiku répondent avec la clé actuelle; le mode rapide est refusé
+  (limite de 0 pour l’organisation). Comparaison des modèles à faire depuis la page.

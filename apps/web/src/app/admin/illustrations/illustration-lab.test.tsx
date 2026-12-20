@@ -34,7 +34,12 @@ function stubServer({ failOn = "" } = {}) {
           ? Response.json({ error: "La génération a échoué (REFUSED, 1 essai)." }, { status: 502 })
           : Response.json({ svg: `svg of ${body.imagePrompt}`, image: "<svg/>", ...cost });
       }
-      return Response.json({ provider: "claude", model: "claude-test", style: "Gouache" });
+      return Response.json({
+        provider: "claude",
+        model: "claude-test",
+        illustrationModel: "claude-test-drawing",
+        style: "Gouache",
+      });
     }),
   );
   return { draws, stories };
@@ -68,11 +73,15 @@ describe("IllustrationLab", () => {
     cleanup();
 
     await enter();
-    expect(await screen.findByText(/claude-test/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Histoire par claude-test, dessins par claude-test-drawing/),
+    ).toBeInTheDocument();
     cleanup();
 
     render(<IllustrationLab />);
-    expect(await screen.findByText(/claude-test/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/^Histoire par claude-test, dessins par claude-test-drawing/),
+    ).toBeInTheDocument();
   });
 
   it("makes a whole series as at the end of a game", async () => {
@@ -115,6 +124,30 @@ describe("IllustrationLab", () => {
       style: "Encre",
       reference: "svg of Un chat",
     });
+  });
+
+  it("compares models on the same scenes, keeping every version", async () => {
+    const { draws, stories } = stubServer();
+    await enter();
+    await writeTexts("Un\n\nDeux");
+    press("Comme en fin de partie");
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
+
+    fireEvent.change(screen.getByLabelText(/^Modèle des dessins/), { target: { value: "sonnet" } });
+    press("Dessiner toute la série");
+    await waitFor(() =>
+      expect(screen.getAllByRole("group", { name: /^Versions de la scène/ })).toHaveLength(2),
+    );
+
+    expect(stories).toHaveLength(1);
+    expect(draws.map((draw) => draw["model"])).toEqual([null, null, "sonnet", "sonnet"]);
+    const first = screen.getAllByRole("listitem")[0]!;
+    // 10 tokens read and 5 written, at 2 $ and 10 $ per million.
+    expect(within(first).getByRole("status")).toHaveTextContent(/^Sonnet 5\.5 · .*≈ 0,00 \$ US/);
+
+    fireEvent.click(within(first).getByRole("button", { name: "1. Réglage du serveur" }));
+    expect(within(first).getByRole("status")).toHaveTextContent(/^Réglage du serveur · /);
+    expect(within(first).getByRole("status")).not.toHaveTextContent("$");
   });
 
   it("shows why a drawing failed and draws the others", async () => {

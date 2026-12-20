@@ -140,7 +140,7 @@ function logPart(storyId: string, part: Part<unknown>, startedAt: number, positi
     part: position === undefined ? "text" : "illustration",
     position,
     provider: part.provider.name,
-    model: part.provider.model,
+    model: position === undefined ? part.provider.model : part.provider.illustrationModel,
     attempts: part.attempts,
     errorCode: part.errorCode,
     durationMs: Date.now() - startedAt,

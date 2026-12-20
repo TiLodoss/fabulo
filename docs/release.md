@@ -21,6 +21,8 @@ Set in `fabulo.env` next to the compose file (start from `.env.example`, `chmod 
 | `LOCAL_MODE_TOKEN_SECRET`        | Yes, production | None: the container refuses to start      | Yes    |
 | `ANTHROPIC_API_KEY`              | No              | Unset: the story is generated offline     | Yes    |
 | `FABULO_STORY_MODEL`             | No              | `claude-opus-5-5`                         | No     |
+| `FABULO_ILLUSTRATION_MODEL`      | No              | The model of the story                    | No     |
+| `FABULO_ILLUSTRATION_FAST`       | No              | `false`                                   | No     |
 | `FABULO_ADMIN_PASSWORD`          | No              | Unset: `/admin/illustrations` is a 404    | Yes    |
 | `LOCAL_MODE_SECURE_COOKIES`      | No              | `true` in production                      | No     |
 | `LOCAL_MODE_SESSION_TTL_MINUTES` | No              | `180`                                     | No     |

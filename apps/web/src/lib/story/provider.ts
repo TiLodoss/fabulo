@@ -7,7 +7,12 @@ export function getStoryProvider(): StoryProvider {
   const apiKey = process.env["ANTHROPIC_API_KEY"];
 
   return apiKey
-    ? createClaudeProvider({ apiKey, model: process.env["FABULO_STORY_MODEL"] })
+    ? createClaudeProvider({
+        apiKey,
+        model: process.env["FABULO_STORY_MODEL"],
+        illustrationModel: process.env["FABULO_ILLUSTRATION_MODEL"],
+        fastIllustrations: process.env["FABULO_ILLUSTRATION_FAST"] === "true",
+      })
     : offlineProvider;
 }
 

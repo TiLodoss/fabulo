@@ -107,12 +107,18 @@ describe("POST /illustrations/draw", () => {
         artDirection: "Palette",
         reference: SVG,
         style: "Ink",
+        model: "opus-fast",
       }),
     );
 
     expect(drawIllustration).toHaveBeenCalledWith(
       { imagePrompt: "A cat", text: "It purred." },
-      { artDirection: "Palette", reference: SVG, style: "Ink" },
+      {
+        artDirection: "Palette",
+        reference: SVG,
+        style: "Ink",
+        model: { id: "claude-opus-5-5", fast: true },
+      },
     );
     const drawing = await response.json();
     expect(drawing).toMatchObject({ svg: SVG, attempts: 2, inputTokens: 10, outputTokens: 5 });
@@ -126,7 +132,7 @@ describe("POST /illustrations/draw", () => {
 
     expect(drawIllustration).toHaveBeenCalledWith(
       { imagePrompt: "A cat", text: "" },
-      { artDirection: null, reference: null, style: undefined },
+      { artDirection: null, reference: null, style: undefined, model: undefined },
     );
   });
 
@@ -136,6 +142,7 @@ describe("POST /illustrations/draw", () => {
     { imagePrompt: 1 },
     { imagePrompt: "x".repeat(2_001) },
     { imagePrompt: "A cat", style: "x".repeat(10_001) },
+    { imagePrompt: "A cat", model: "claude-opus-5-5" },
     { imagePrompt: "A cat", reference: "<p>hi</p>" },
     { imagePrompt: "A cat", reference: SVG.replace("<rect/>", "<script>1</script>") },
   ])("refuses %j", async (body) => {
