@@ -343,3 +343,10 @@ Temporary by design: `THEME` in `apps/web/src/app/theme.ts` switches it, and the
 were, with a small set of colour overrides on top. A date or an environment variable would have saved one release
 in January, but made the static page dynamic. The decorations are CSS only, behind the content, and stop with
 reduced motion, which the E2E browsers also ask for since the animations slowed the suite down.
+
+### D-44 QR code drawn in the browser — Applied
+
+`qrcode.react` (no dependency, SVG) encodes the share link of D-12 on the page itself, so it works on a network
+without internet. It stays black on white in every theme. As the link follows the address the host browses from,
+the lobby warns on `localhost`, where a phone could not follow it. The E2E test reads the code from a screenshot
+with `jsqr`, a development dependency.

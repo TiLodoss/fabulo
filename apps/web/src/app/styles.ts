@@ -116,9 +116,18 @@ export const baseStyles = {
     alignItems: "center",
     gap: "0.75rem",
   },
+  qrCode: {
+    margin: "0 auto",
+    borderRadius: "0.7rem",
+  },
+  shareDetails: {
+    flex: "1 1 14rem",
+    display: "grid",
+    justifyItems: "start",
+    gap: "0.6rem",
+  },
   // One tap selects the whole link, for browsers where copying is not available.
   shareLink: {
-    flex: "1 1 12rem",
     overflowWrap: "anywhere",
     userSelect: "all",
   },

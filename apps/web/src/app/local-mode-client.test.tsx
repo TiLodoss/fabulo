@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isLoopback } from "./lobby";
 import { LocalModeClient } from "./local-mode-client";
 import { Providers } from "./providers";
 
@@ -55,6 +56,26 @@ describe("room sharing", () => {
 
     expect(await screen.findByText(`${window.location.origin}/?room=AB23CD`)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copier le lien" })).toBeNull();
+  });
+
+  it("shows the link as a QR code, and says that localhost only works on this computer", async () => {
+    renderClient();
+
+    expect(
+      await screen.findByRole("img", { name: "Code QR pour rejoindre la salle" }),
+    ).toBeVisible();
+    expect(window.location.hostname).toBe("localhost");
+    expect(screen.getByText(/l’adresse réseau/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["localhost", true],
+    ["127.0.0.1", true],
+    ["[::1]", true],
+    ["192.168.1.20", false],
+    ["fabulo.example.com", false],
+  ])("knows whether %s is only reachable from this computer", (hostname, expected) => {
+    expect(isLoopback(hostname)).toBe(expected);
   });
 
   it("copies the link when the browser allows it", async () => {
