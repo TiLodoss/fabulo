@@ -315,7 +315,13 @@ the offline story is used.
 
 ### 5. Test the Docker Image
 
-Requires [Docker](https://docs.docker.com/get-docker/) (on Windows, Docker Desktop with WSL integration).
+Requires [Docker](https://docs.docker.com/get-docker/). On Windows, either install
+[Docker Engine](https://docs.docker.com/engine/install/ubuntu/) in the WSL 2 distro, or Docker Desktop with WSL
+integration, not both: each one has its own daemon and its own containers. With Docker Engine in WSL, run the
+commands below from WSL and keep a WSL session open while using Docker: WSL stops the daemon when its last
+session closes. A Windows Docker client pointed at that daemon sees the same containers, but resolves volume
+paths in Linux (`/mnt/c/...`, not `C:\...`).
+
 Build the image, then run the same smoke test as the CI: it starts the container on a new volume, waits for
 the health check, runs the `@smoke` specs against it, then checks that it stops cleanly and starts again.
 
