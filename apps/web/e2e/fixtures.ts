@@ -2,34 +2,34 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 /** The forms only appear once the app runs in the browser and knows there is no session. */
 export async function expectForms(page: Page): Promise<void> {
-  await expect(page.getByRole("button", { name: "Create room" })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Join room" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Créer la salle" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Rejoindre la salle" })).toBeEnabled();
   await expect(lobbyHeading(page)).toBeHidden();
 }
 
 export async function createRoom(page: Page, username: string): Promise<string> {
-  await page.getByLabel("Host username").fill(username);
-  await page.getByRole("button", { name: "Create room" }).click();
+  await page.getByLabel("Nom de l’hôte").fill(username);
+  await page.getByRole("button", { name: "Créer la salle" }).click();
 
   await expect(lobbyHeading(page)).toBeVisible();
   return (await lobbyHeading(page).innerText()).slice(-6);
 }
 
 export async function fillJoinForm(page: Page, roomCode: string, username: string): Promise<void> {
-  await page.getByLabel("Room code").fill(roomCode);
-  await page.getByLabel("Username", { exact: true }).fill(username);
+  await page.getByLabel("Code de la salle").fill(roomCode);
+  await page.getByLabel("Nom de joueur", { exact: true }).fill(username);
 }
 
 export async function joinRoom(page: Page, roomCode: string, username: string): Promise<void> {
   await fillJoinForm(page, roomCode, username);
-  await page.getByRole("button", { name: "Join room" }).click();
+  await page.getByRole("button", { name: "Rejoindre la salle" }).click();
 }
 
 /** Asserts the exact lobby content, in join order. `me` is the player using this page. */
 export async function expectLobby(page: Page, players: string[], me: string): Promise<void> {
   await expect(page.getByTestId("player-list").getByRole("listitem")).toHaveText(
     players.map((name) =>
-      name === me ? new RegExp(`^${name}\\(you\\)`) : new RegExp(`^${name}(?!\\(you\\))`),
+      name === me ? new RegExp(`^${name}\\(toi\\)`) : new RegExp(`^${name}(?!\\(toi\\))`),
     ),
   );
 }
@@ -39,7 +39,7 @@ export function playerRow(page: Page, username: string) {
 }
 
 export function lobbyHeading(page: Page) {
-  return page.getByRole("heading", { name: /^Lobby / });
+  return page.getByRole("heading", { name: /^Salle d’attente / });
 }
 
 type Fixtures = {

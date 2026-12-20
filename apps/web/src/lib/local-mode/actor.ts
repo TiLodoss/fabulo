@@ -34,7 +34,7 @@ export async function loadActorRoom(db: Pick<typeof prisma, "room">, actor: Loca
   });
 
   if (!room || !isRoomAlive(room)) {
-    throw new LocalModeError("Room is unavailable.", 404, "ROOM_NOT_FOUND");
+    throw new LocalModeError("Cette salle n’est pas disponible.", 404, "ROOM_NOT_FOUND");
   }
 
   const now = new Date();
@@ -46,11 +46,11 @@ export async function loadActorRoom(db: Pick<typeof prisma, "room">, actor: Loca
   const actorPlayer = players.find((player) => player.id === actor.actorPlayerId);
 
   if (!actorPlayer) {
-    throw new LocalModeError("You are not in this room.", 403, "ROOM_SCOPE_MISMATCH");
+    throw new LocalModeError("Tu n’es pas dans cette salle.", 403, "ROOM_SCOPE_MISMATCH");
   }
 
   if (actorPlayer.role !== actor.actorRole) {
-    throw new LocalModeError("Your role does not match.", 403, "FORBIDDEN_ROLE");
+    throw new LocalModeError("Ton rôle ne correspond pas.", 403, "FORBIDDEN_ROLE");
   }
 
   return { ...room, players, actorPlayer };
@@ -58,6 +58,6 @@ export async function loadActorRoom(db: Pick<typeof prisma, "room">, actor: Loca
 
 export function assertHost(actor: LocalActor): void {
   if (actor.actorRole !== "HOST") {
-    throw new LocalModeError("Only the host can do this.", 403, "FORBIDDEN_ROLE");
+    throw new LocalModeError("Seul l’hôte peut faire cela.", 403, "FORBIDDEN_ROLE");
   }
 }

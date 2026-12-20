@@ -6,7 +6,7 @@ import { createLocalRoom } from "@/lib/local-mode/service";
 // Session bootstrap endpoint; auth not required by design.
 export async function POST(request: Request) {
   try {
-    const username = (await readUsername(request)) ?? "Host";
+    const username = (await readUsername(request)) ?? "Hôte";
     const result = await createLocalRoom({ username });
 
     const response = NextResponse.json(

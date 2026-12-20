@@ -131,7 +131,7 @@ export async function getIllustration(actor: LocalActor, position: number): Prom
 
   if (!svg) {
     throw new LocalModeError(
-      "This illustration does not exist yet.",
+      "Cette illustration n’existe pas encore.",
       404,
       "ILLUSTRATION_NOT_FOUND",
     );
@@ -144,7 +144,7 @@ export async function exportStory(actor: LocalActor): Promise<string> {
   const story = await loadStory(actor);
 
   if (!story?.title) {
-    throw new LocalModeError("The story is not written yet.", 409, "STORY_NOT_READY");
+    throw new LocalModeError("L’histoire n’est pas encore écrite.", 409, "STORY_NOT_READY");
   }
 
   return renderStoryHtml({ title: story.title, sections: story.sections });
@@ -162,7 +162,7 @@ export async function retryStory(actor: LocalActor): Promise<void> {
     });
 
     if (!story || !canRetry(story)) {
-      throw new LocalModeError("There is nothing to generate again.", 409, "RETRY_UNAVAILABLE");
+      throw new LocalModeError("Il n’y a rien à générer de nouveau.", 409, "RETRY_UNAVAILABLE");
     }
 
     if (story.errorCode) {

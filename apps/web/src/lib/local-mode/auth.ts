@@ -17,13 +17,17 @@ export async function requireAuthenticatedLocalSession(): Promise<AuthenticatedL
   const token = await readLocalModeCookieToken();
 
   if (!token) {
-    throw new LocalModeError("No local session cookie.", 401, "LOCAL_SESSION_MISSING");
+    throw new LocalModeError("Aucune session locale.", 401, "LOCAL_SESSION_MISSING");
   }
 
   const session = await resolveLocalSession(token);
 
   if (!session) {
-    throw new LocalModeError("Local session is invalid or expired.", 401, "LOCAL_SESSION_INVALID");
+    throw new LocalModeError(
+      "La session locale n’est pas valide ou a expiré.",
+      401,
+      "LOCAL_SESSION_INVALID",
+    );
   }
 
   return session;
@@ -44,7 +48,11 @@ export async function requireRoomScopedSession(
   const session = await requireAuthenticatedLocalSession();
 
   if (session.roomCode !== normalizeRoomCode(expectedRoomCode)) {
-    throw new LocalModeError("Session belongs to another room.", 403, "ROOM_SCOPE_MISMATCH");
+    throw new LocalModeError(
+      "La session appartient à une autre salle.",
+      403,
+      "ROOM_SCOPE_MISMATCH",
+    );
   }
 
   return session;
@@ -52,6 +60,6 @@ export async function requireRoomScopedSession(
 
 export function requireHostRole(session: AuthenticatedLocalSession): void {
   if (session.player.role !== "HOST") {
-    throw new LocalModeError("Only the host can do this.", 403, "FORBIDDEN_ROLE");
+    throw new LocalModeError("Seul l’hôte peut faire cela.", 403, "FORBIDDEN_ROLE");
   }
 }

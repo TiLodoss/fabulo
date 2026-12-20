@@ -11,7 +11,7 @@ test("two players claiming the same username at once: exactly one gets it", asyn
   const results = await Promise.all(
     rivals.map(async (page) => {
       const response = page.waitForResponse("**/claim-username");
-      await page.getByRole("button", { name: "Join room" }).click();
+      await page.getByRole("button", { name: "Rejoindre la salle" }).click();
       return { page, status: (await response).status() };
     }),
   );
@@ -22,7 +22,7 @@ test("two players claiming the same username at once: exactly one gets it", asyn
 
   await expectLobby(winner, ["Ada", "Grace"], "Grace");
   await expect(loser.getByTestId("error-message")).toHaveText(
-    "Username is already taken in this room.",
+    "Ce nom est déjà pris dans cette salle.",
   );
   await expect(lobbyHeading(loser)).toBeHidden();
 });

@@ -14,7 +14,7 @@ export async function POST(request: Request, context: RouteContext) {
     const username = await readUsername(request);
 
     if (!username) {
-      throw new LocalModeError("Username is required.", 400, "INVALID_USERNAME");
+      throw new LocalModeError("Le nom de joueur est requis.", 400, "INVALID_USERNAME");
     }
 
     const result = await claimLocalUsername({ roomCode: code, username });

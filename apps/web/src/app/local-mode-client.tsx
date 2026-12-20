@@ -16,11 +16,11 @@ export function LocalModeClient() {
         <>
           <header style={styles.heroCard}>
             <p style={styles.eyebrow}>Fabulo</p>
-            <h1 style={styles.title}>Local Mode</h1>
+            <h1 style={styles.title}>Mode local</h1>
             <p style={styles.subtitle}>
               {isPending
-                ? "Connecting..."
-                : "Create a room or join with just a username. No account required."}
+                ? "Connexion…"
+                : "Crée une salle ou rejoins-en une avec un simple nom de joueur. Aucun compte requis."}
             </p>
           </header>
           {isPending ? null : <EntryForms previous={previous} hasEnded={hasEnded} />}

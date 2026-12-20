@@ -6,7 +6,7 @@ const past = new Date(0);
 
 async function expectSessionEnded(page: Page): Promise<void> {
   await expect(page.getByTestId("error-message")).toHaveText(
-    "You are no longer in the room. It may have been closed, or you were away for too long.",
+    "Tu n’es plus dans la salle. Elle a peut-être été fermée, ou ton absence a été trop longue.",
   );
   await expectForms(page);
 }
@@ -71,9 +71,9 @@ test("a session expiring in the lobby leads back to the forms", async ({ newPlay
   await expectLobby(host, ["Ada", "Grace"], "Ada"); // Others are not affected.
 
   // Both fields are still filled in, so that rejoining is easy.
-  await expect(player.getByLabel("Room code")).toHaveValue(roomCode);
-  await player.getByLabel("Username", { exact: true }).fill("Grace 2");
-  await player.getByRole("button", { name: "Join room" }).click();
+  await expect(player.getByLabel("Code de la salle")).toHaveValue(roomCode);
+  await player.getByLabel("Nom de joueur", { exact: true }).fill("Grace 2");
+  await player.getByRole("button", { name: "Rejoindre la salle" }).click();
   await expectLobby(player, ["Ada", "Grace", "Grace 2"], "Grace 2");
   await expect(player.getByTestId("error-message")).toBeHidden();
 });

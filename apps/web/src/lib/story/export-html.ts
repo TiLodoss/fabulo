@@ -27,7 +27,7 @@ export function renderStoryHtml(story: ExportedStory): string {
     .join("\n");
 
   return `<!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -46,7 +46,7 @@ footer { color: #446457; font-size: 0.8rem; font-family: sans-serif; }
 <body>
 <h1>${escapeHtml(story.title)}</h1>
 ${sections}
-<footer>Written together with Fabulo.</footer>
+<footer>Écrit à plusieurs avec Fabulo.</footer>
 </body>
 </html>
 `;

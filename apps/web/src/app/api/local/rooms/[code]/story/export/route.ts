@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: RouteContext) {
     return new Response(html, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Disposition": `attachment; filename="fabulo-story-${session.roomCode}.html"`,
+        "Content-Disposition": `attachment; filename="fabulo-histoire-${session.roomCode}.html"`,
         "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",

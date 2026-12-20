@@ -327,3 +327,12 @@ is `docker-compose-deploy.yml`, copied there as `docker-compose.yml` so that the
 the source directories are mounted: `node_modules` (built for Alpine) and `.next` stay in the container and never
 mix with the machine's. The `dev` stage of the Dockerfile is not part of the released image. The Compose project
 is named `fabulo-dev`, so that it never shares containers or volumes with the deployment file.
+
+## After sprint 06 — French and party features
+
+### D-42 French only, without an i18n library — Applied
+
+The interface and the API messages (shown as they are) were translated in place: one language is needed, so no
+message catalogue nor locale switch. Error `code`s, URLs, logs and the documentation stay in English. The
+prompts sent to Claude too: they already ask for the language of the story. Texts use the typographic
+apostrophe (`’`), which locators in tests must use as well.

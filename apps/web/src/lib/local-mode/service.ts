@@ -102,7 +102,7 @@ export async function createLocalRoom(
 
   if (!isValidUsername(username)) {
     throw new LocalModeError(
-      "Username must be between 2 and 24 characters.",
+      "Le nom de joueur doit compter entre 2 et 24 caractères.",
       400,
       "INVALID_USERNAME",
     );
@@ -181,7 +181,7 @@ export async function createLocalRoom(
   }
 
   throw new LocalModeError(
-    "Could not allocate a unique room code. Try again.",
+    "Impossible d’attribuer un code de salle unique. Réessaie.",
     503,
     "ROOM_CODE_RETRY_LIMIT",
   );
@@ -206,7 +206,7 @@ export async function claimLocalUsername(
 
   if (!isValidUsername(username)) {
     throw new LocalModeError(
-      "Username must be between 2 and 24 characters.",
+      "Le nom de joueur doit compter entre 2 et 24 caractères.",
       400,
       "INVALID_USERNAME",
     );
@@ -226,11 +226,11 @@ export async function claimLocalUsername(
       });
 
       if (!room || !isRoomAlive(room)) {
-        throw new LocalModeError("Room is unavailable.", 404, "ROOM_NOT_FOUND");
+        throw new LocalModeError("Cette salle n’est pas disponible.", 404, "ROOM_NOT_FOUND");
       }
 
       if (room.status !== "OPEN") {
-        throw new LocalModeError("The game has already started.", 409, "GAME_ALREADY_STARTED");
+        throw new LocalModeError("La partie a déjà commencé.", 409, "GAME_ALREADY_STARTED");
       }
 
       await removeStalePlayers(tx, room.id, now);
@@ -285,7 +285,7 @@ export async function claimLocalUsername(
     };
   } catch (error) {
     if (isUniqueError(error)) {
-      throw new LocalModeError("Username is already taken in this room.", 409, "USERNAME_TAKEN");
+      throw new LocalModeError("Ce nom est déjà pris dans cette salle.", 409, "USERNAME_TAKEN");
     }
 
     throw error;

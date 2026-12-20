@@ -28,5 +28,6 @@ describe("renderStoryHtml", () => {
     );
     expect(html.match(/<img /g)).toHaveLength(1);
     expect(html).toContain("No picture yet");
+    expect(html).toContain('<html lang="fr">');
   });
 });

@@ -220,7 +220,7 @@ async function loadExpectedRound(
     round.phase !== expected.phase ||
     isOver({ room, round }, new Date())
   ) {
-    throw new LocalModeError("This phase of the game is over.", 409, "WRONG_PHASE");
+    throw new LocalModeError("Cette phase de la partie est terminée.", 409, "WRONG_PHASE");
   }
 
   return { room, round };
@@ -228,7 +228,7 @@ async function loadExpectedRound(
 
 function assertRunning(round: Round): void {
   if (round.phaseEndsAt === null) {
-    throw new LocalModeError("The game is paused.", 409, "GAME_PAUSED");
+    throw new LocalModeError("La partie est en pause.", 409, "GAME_PAUSED");
   }
 }
 
@@ -240,14 +240,14 @@ export async function saveSubmission(
 
   if (text.length > MAX_TEXT_LENGTH) {
     throw new LocalModeError(
-      `The text cannot exceed ${MAX_TEXT_LENGTH} characters.`,
+      `Le texte ne peut pas dépasser ${MAX_TEXT_LENGTH} caractères.`,
       400,
       "INVALID_TEXT",
     );
   }
 
   if (input.final && !text) {
-    throw new LocalModeError("Write something before submitting.", 400, "INVALID_TEXT");
+    throw new LocalModeError("Écris quelque chose avant d’envoyer.", 400, "INVALID_TEXT");
   }
 
   await prisma.$transaction(async (tx) => {
@@ -261,7 +261,7 @@ export async function saveSubmission(
       if (current.text === text) {
         return;
       }
-      throw new LocalModeError("Your text is already submitted.", 409, "ALREADY_SUBMITTED");
+      throw new LocalModeError("Ton texte est déjà envoyé.", 409, "ALREADY_SUBMITTED");
     }
 
     assertRunning(round);
@@ -287,11 +287,11 @@ export async function castVote(
     const submission = round.submissions.find((entry) => entry.id === input.submissionId);
 
     if (!submission) {
-      throw new LocalModeError("This text does not exist.", 404, "SUBMISSION_NOT_FOUND");
+      throw new LocalModeError("Ce texte n’existe pas.", 404, "SUBMISSION_NOT_FOUND");
     }
 
     if (submission.playerId === actor.actorPlayerId) {
-      throw new LocalModeError("You cannot vote for your own text.", 409, "SELF_VOTE");
+      throw new LocalModeError("Tu ne peux pas voter pour ton propre texte.", 409, "SELF_VOTE");
     }
 
     const myVote = getVote(round, actor.actorPlayerId);
@@ -300,7 +300,7 @@ export async function castVote(
       if (myVote === submission.id) {
         return;
       }
-      throw new LocalModeError("You have already voted.", 409, "ALREADY_VOTED");
+      throw new LocalModeError("Tu as déjà voté.", 409, "ALREADY_VOTED");
     }
 
     assertRunning(round);

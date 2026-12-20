@@ -95,7 +95,7 @@ describe("GET /rooms/:code/story/export", () => {
 
     expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(response.headers.get("content-disposition")).toBe(
-      `attachment; filename="fabulo-story-${host.roomCode}.html"`,
+      `attachment; filename="fabulo-histoire-${host.roomCode}.html"`,
     );
     expect(html).toContain("A &lt;b&gt;bold&lt;/b&gt; start");
     expect(html).toContain("The end");

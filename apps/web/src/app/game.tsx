@@ -11,7 +11,7 @@ import { styles } from "./styles";
 import { Button, ErrorMessage } from "./ui";
 import { WritingPhase } from "./writing";
 
-const PHASE_LABELS = { WRITING: "Writing", VOTING: "Voting", RESULTS: "Results" };
+const PHASE_LABELS = { WRITING: "Écriture", VOTING: "Vote", RESULTS: "Résultats" };
 
 type Props = {
   session: LocalSession;
@@ -43,8 +43,8 @@ function RoundScreen({ session, game, round, receivedAt }: Props & { round: Roun
         {/* Announced on each change of round or phase; the countdown is not. */}
         <div role="status">
           <h1 style={styles.roundTitle}>
-            Round {round.number} of {game.roundCount}: {PHASE_LABELS[round.phase]}
-            {round.isPaused ? " (paused)" : ""}
+            Manche {round.number} sur {game.roundCount}&nbsp;: {PHASE_LABELS[round.phase]}
+            {round.isPaused ? " (en pause)" : ""}
           </h1>
         </div>
         <span
@@ -54,7 +54,7 @@ function RoundScreen({ session, game, round, receivedAt }: Props & { round: Roun
           {formatCountdown(remainingMs)}
         </span>
       </div>
-      {round.isPaused ? <p style={styles.banner}>The host paused the game.</p> : null}
+      {round.isPaused ? <p style={styles.banner}>L’hôte a mis la partie en pause.</p> : null}
 
       {/* Keyed on the round: nothing typed or chosen in a round can show up in the next one. */}
       {round.phase === "WRITING" ? (
@@ -86,10 +86,10 @@ function VotingPhase({ roomCode, round }: { roomCode: string; round: RoundState 
       <ErrorMessage message={errorMessage(vote.error)} />
       <p style={styles.caption}>
         {round.canVote
-          ? "Vote for the text you like best. Authors are revealed after the vote."
-          : `${round.votedCount} of ${round.expectedVotes} players have voted.`}
+          ? "Vote pour le texte que tu préfères. Les auteurs sont révélés après le vote."
+          : `Votes reçus\u00a0: ${round.votedCount} sur ${round.expectedVotes}.`}
       </p>
-      <ul style={styles.texts} aria-label="Texts">
+      <ul style={styles.texts} aria-label="Textes">
         {round.submissions.map((submission) => (
           <li
             key={submission.id}
@@ -99,9 +99,9 @@ function VotingPhase({ roomCode, round }: { roomCode: string; round: RoundState 
             }}
           >
             <p style={styles.storyText}>{submission.text}</p>
-            {submission.isMine ? <span style={styles.tag}>Your text</span> : null}
+            {submission.isMine ? <span style={styles.tag}>Ton texte</span> : null}
             {submission.id === round.myVote ? (
-              <span style={{ ...styles.tag, ...styles.positiveTag }}>Your vote</span>
+              <span style={{ ...styles.tag, ...styles.positiveTag }}>Ton vote</span>
             ) : null}
             {/* Shown but disabled during a pause, so that the choice stays where it was. */}
             {(round.canVote || (round.isPaused && !round.myVote)) && !submission.isMine ? (
@@ -111,7 +111,7 @@ function VotingPhase({ roomCode, round }: { roomCode: string; round: RoundState 
                   vote.mutate({ roundNumber: round.number, submissionId: submission.id })
                 }
               >
-                Vote
+                Voter
               </Button>
             ) : null}
           </li>
@@ -126,8 +126,8 @@ function ResultsPhase({ round, isLastRound }: { round: RoundState; isLastRound: 
 
   return (
     <>
-      {round.submissions.length === 0 ? <p>Nobody wrote anything this round.</p> : null}
-      <ol style={styles.texts} aria-label="Results">
+      {round.submissions.length === 0 ? <p>Personne n’a rien écrit pendant cette manche.</p> : null}
+      <ol style={styles.texts} aria-label="Résultats">
         {round.submissions.map((submission) => (
           <li
             key={submission.id}
@@ -136,27 +136,31 @@ function ResultsPhase({ round, isLastRound }: { round: RoundState; isLastRound: 
             <p style={styles.storyText}>{submission.text}</p>
             <p style={styles.caption}>
               {submission.author}
-              {submission.isMine ? " (you)" : ""}
+              {submission.isMine ? " (toi)" : ""}
               {hasVote
-                ? ` · ${submission.voteCount} vote${submission.voteCount === 1 ? "" : "s"}`
+                ? ` · ${submission.voteCount} vote${(submission.voteCount ?? 0) > 1 ? "s" : ""}`
                 : ""}
             </p>
             {submission.isWinner ? (
-              <span style={{ ...styles.tag, ...styles.positiveTag }}>Winner</span>
+              <span style={{ ...styles.tag, ...styles.positiveTag }}>Texte gagnant</span>
             ) : null}
           </li>
         ))}
       </ol>
       <p style={styles.caption}>
         {isLastRound
-          ? "The story is revealed when the time is up."
-          : "The next round starts when the time is up."}
+          ? "L’histoire sera révélée à la fin du compte à rebours."
+          : "La prochaine manche commence à la fin du compte à rebours."}
       </p>
     </>
   );
 }
 
-const SKIP_LABELS = { WRITING: "End writing", VOTING: "End voting", RESULTS: "Next round" };
+const SKIP_LABELS = {
+  WRITING: "Terminer l’écriture",
+  VOTING: "Terminer le vote",
+  RESULTS: "Manche suivante",
+};
 
 function RoundControls({
   roomCode,
@@ -172,17 +176,19 @@ function RoundControls({
     control.mutate({ action, roundNumber: round.number, phase: round.phase });
 
   return (
-    <section style={styles.hostControls} aria-label="Host controls">
+    <section style={styles.hostControls} aria-label="Commandes de l’hôte">
       <ErrorMessage message={errorMessage(control.error)} />
       <Button
         secondary
         disabled={control.isPending}
         onClick={() => send(round.isPaused ? "resume" : "pause")}
       >
-        {round.isPaused ? "Resume" : "Pause"}
+        {round.isPaused ? "Reprendre" : "Mettre en pause"}
       </Button>
       <Button secondary disabled={control.isPending} onClick={() => send("skip")}>
-        {round.phase === "RESULTS" && isLastRound ? "Show the story" : SKIP_LABELS[round.phase]}
+        {round.phase === "RESULTS" && isLastRound
+          ? "Afficher l’histoire"
+          : SKIP_LABELS[round.phase]}
       </Button>
     </section>
   );

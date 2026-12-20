@@ -28,14 +28,14 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...init,
   }).catch(() => {
-    throw new ApiError("The server cannot be reached. Check your connection.");
+    throw new ApiError("Le serveur est injoignable. Vérifie ta connexion.");
   });
 
   const payload = response.status === 204 ? undefined : await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new ApiError(
-      payload?.error ?? "Something went wrong. Try again.",
+      payload?.error ?? "Une erreur est survenue. Réessaie.",
       response.status,
       payload?.code,
     );

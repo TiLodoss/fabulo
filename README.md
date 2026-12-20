@@ -305,9 +305,9 @@ that:
 - a text being written survives a page reload (drafts are saved as you type);
 - the vote is anonymous, and nobody can vote for their own text;
 - the results show the winner, and the host can pause, resume and skip a phase;
-- after the last round, the final story appears with its illustrations, and "Download the story" saves an
+- after the last round, the final story appears with its illustrations, and "Télécharger l’histoire" saves an
   HTML file that opens offline;
-- "Close room" sends every player back to the home page, with a message.
+- "Fermer la salle" sends every player back to the home page, with a message.
 
 ### 3. Play on Phones
 
@@ -398,7 +398,7 @@ Every error response has the same shape:
 
 ```json
 {
-  "error": "Username is already taken in this room.",
+  "error": "Ce nom est déjà pris dans cette salle.",
   "code": "USERNAME_TAKEN"
 }
 ```
@@ -422,7 +422,7 @@ route that changes data must use the guards in `apps/web/src/lib/local-mode/auth
 }
 ```
 
-- `username` is optional and defaults to `Host`.
+- `username` is optional and defaults to `Hôte`.
 - Success response (`201`):
 
 ```json
