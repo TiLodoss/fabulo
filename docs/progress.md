@@ -7,7 +7,7 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 | -------- | ----------------------------- | ------------------- | ----------------------------------- | ---------- |
 | 1        | Site en français              | direct, sans sprint | `feature/french-translation`        | ✅ Terminé |
 | 2        | Thème de Noël (temporaire)    | sprint 08           | `feature/sprint-08-christmas-theme` | ✅ Terminé |
-| 3        | Code QR pour rejoindre        | sprint 09           |                                     | 🔲 À faire |
+| 3        | Code QR pour rejoindre        | sprint 09           | `feature/sprint-09-qr-code`         | ✅ Terminé |
 | 4        | Thème d’histoire (choix hôte) | sprint 10           |                                     | 🔲 À faire |
 
 ## État de départ
@@ -26,3 +26,10 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 - Vérifié : 3 tests unitaires et 2 tests E2E ajoutés, suite complète verte, captures de chaque écran en format
   téléphone et bureau, contraste des textes d’au moins 5,4:1.
 - Pour le retirer : `THEME = "default"` dans `apps/web/src/app/theme.ts`.
+
+## 3. Code QR (sprint 09)
+
+- Code QR du lien de partage dans la salle d’attente, avec un avertissement quand l’hôte utilise `localhost`.
+- Vérifié : 6 tests unitaires et 1 test E2E ajoutés (le code est décodé depuis une capture d’écran, puis le lien
+  ouvert par un nouveau joueur), suite complète verte.
+- Pas vérifié : la lecture avec l’appareil photo d’un vrai téléphone.

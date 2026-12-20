@@ -1,3 +1,4 @@
+import jsQR from "jsqr";
 import { createRoom, expect, expectLobby, joinRoom, lobbyHeading, test } from "./fixtures";
 
 test("app boots and reports healthy", { tag: "@smoke" }, async ({ newPlayer, request }) => {
@@ -53,4 +54,34 @@ test("a username already used in the room is rejected with a visible error", asy
   await joinRoom(player, roomCode, "Grace");
   await expectLobby(player, ["Ada", "Grace"], "Grace");
   await expect(player.getByTestId("error-message")).toBeHidden();
+});
+
+test("scanning the QR code leads to the room, with only a name to type", async ({ newPlayer }) => {
+  const host = await newPlayer();
+  const roomCode = await createRoom(host, "Ada");
+  const qrCode = host.getByRole("img", { name: "Code QR pour rejoindre la salle" });
+  await expect(qrCode).toBeVisible();
+
+  // Read like a camera would, from what is on the screen.
+  const screenshot = (await qrCode.screenshot()).toString("base64");
+  const image = await host.evaluate(async (data) => {
+    const bitmap = new Image();
+    bitmap.src = `data:image/png;base64,${data}`;
+    await bitmap.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    return { pixels: Array.from(pixels), width: bitmap.width, height: bitmap.height };
+  }, screenshot);
+  const link = jsQR(Uint8ClampedArray.from(image.pixels), image.width, image.height)?.data;
+  expect(link).toBe(`${new URL(host.url()).origin}/?room=${roomCode}`);
+
+  const grace = await newPlayer(link);
+  await expect(grace.getByLabel("Code de la salle")).toHaveValue(roomCode);
+  await grace.getByLabel("Nom de joueur").fill("Grace");
+  await grace.getByRole("button", { name: "Rejoindre la salle" }).click();
+  await expectLobby(host, ["Ada", "Grace"], "Ada");
 });

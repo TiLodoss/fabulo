@@ -300,7 +300,7 @@ cookies, so they count as a single player.
 For a short game, choose 1 round, 30 seconds of writing and 15 seconds of voting in the lobby. Then check
 that:
 
-- the host creates a room, and other players join with the code or the share link shown in the lobby;
+- the host creates a room, and other players join with the code, the share link or the QR code of the lobby;
 - the game can start only once every player except the host is ready;
 - a text being written survives a page reload (drafts are saved as you type);
 - the vote is anonymous, and nobody can vote for their own text;
@@ -379,7 +379,7 @@ Sprint 02 introduces anonymous Local Mode rooms with cookie-backed ephemeral ses
 
 ### Sharing a Room
 
-The lobby shows a link (`/?room=AB12CD`) that fills in the room code for whoever opens it. It uses the
+The lobby shows a link (`/?room=AB12CD`), also as a QR code, that fills in the room code for whoever opens it. It uses the
 address the host is browsing from, so open the app through the network address (for example
 `http://192.168.1.20:3000`) rather than `localhost` before sharing it. Browsers only allow the copy button
 over HTTPS or on `localhost`; over plain HTTP, select the link instead.
@@ -694,6 +694,7 @@ Important decisions and open questions are recorded in [`docs/decisions.md`](./d
 | 06     | Docker, GitHub CI/CD, and Release | ✅ Done   |
 | 07     | Broadcast Mode: Auth and Passkeys | 🔲 Future |
 | 08     | Christmas Theme (Temporary)       | ✅ Done   |
+| 09     | QR Code to Join a Room            | ✅ Done   |
 
 ---
 

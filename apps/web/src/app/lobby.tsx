@@ -1,3 +1,4 @@
+import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import type { LocalRoomState } from "@/lib/local-mode/lobby";
 import {
@@ -49,16 +50,38 @@ function ShareLink({ roomCode }: { roomCode: string }) {
 
   return (
     <div style={styles.share}>
-      <p style={styles.caption}>Partage ce lien&nbsp;:</p>
-      <span style={styles.shareLink}>{link}</span>
-      {/* Browsers only provide the clipboard over HTTPS or on localhost. */}
-      {navigator.clipboard ? (
-        <Button secondary onClick={() => handleCopy().catch(() => setIsCopied(false))}>
-          {isCopied ? "Copié" : "Copier le lien"}
-        </Button>
-      ) : null}
+      {/* Black on white with its quiet zone in every theme: some cameras read nothing else. */}
+      <QRCodeSVG
+        value={link}
+        size={168}
+        marginSize={4}
+        role="img"
+        title="Code QR pour rejoindre la salle"
+        style={styles.qrCode}
+      />
+      <div style={styles.shareDetails}>
+        <p style={styles.caption}>Scanne le code ou partage ce lien&nbsp;:</p>
+        <span style={styles.shareLink}>{link}</span>
+        {/* Browsers only provide the clipboard over HTTPS or on localhost. */}
+        {navigator.clipboard ? (
+          <Button secondary onClick={() => handleCopy().catch(() => setIsCopied(false))}>
+            {isCopied ? "Copié" : "Copier le lien"}
+          </Button>
+        ) : null}
+        {isLoopback(window.location.hostname) ? (
+          <p style={styles.caption}>
+            Cette adresse ne fonctionne que sur cet ordinateur. Pour inviter des téléphones, ouvre
+            Fabulo avec l’adresse réseau de l’ordinateur, par exemple http://192.168.1.20:3000.
+          </p>
+        ) : null}
+      </div>
     </div>
   );
+}
+
+/** An address that leads to the device itself: other devices cannot join through it. */
+export function isLoopback(hostname: string): boolean {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
 }
 
 function PlayerList({ players, myId }: { players: LocalRoomState["players"]; myId: string }) {
