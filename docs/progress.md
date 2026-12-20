@@ -44,3 +44,11 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 - Vérifié : 25 tests unitaires et 1 test E2E ajoutés, suite complète verte.
 - Image Docker de production construite avec l’ensemble du lot : `scripts/smoke-image.sh` passe.
 - Pas vérifié : le résultat avec la vraie API Claude (aucune clé disponible, comme au sprint 05).
+
+## À faire plus tard
+
+- **Changer de salle en scannant un code** (pas urgent). Un joueur encore dans une salle y reste quand il ouvre
+  le lien ou le code QR d’une autre : lui proposer de quitter la première pour rejoindre la nouvelle. À prévoir :
+  le cas de l’hôte, qui ne peut pas quitter sa salle sans la fermer, et celui d’une partie en cours, qu’on ne peut
+  plus rejoindre après l’avoir quittée. En attendant, « Quitter » puis scanner de nouveau.
+- **Retirer le thème de Noël** après les Fêtes, à la main : `THEME = "default"` dans `apps/web/src/app/theme.ts`.
