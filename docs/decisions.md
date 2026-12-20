@@ -300,8 +300,8 @@ on `main`. Permissions: `contents: write` and `packages: write` on that job only
 The Promote workflow points `:staging` or `:production` to a version with `docker buildx imagetools create`
 (no rebuild), in the GitHub environment of that name, so approvals are set in the repository settings.
 Rollback is the promotion of the previous version, plus a restore of the backup when a migration is rolled
-back, since migrations are forward-only. The host is the operator's: a minimal `docker-compose.yml` pulls
-the environment tag. As the workflow cannot deploy, with an `APP_URL` it waits up to 15 minutes until
+back, since migrations are forward-only. The host is the operator's: a minimal `docker-compose-deploy.yml`
+pulls the environment tag. As the workflow cannot deploy, with an `APP_URL` it waits up to 15 minutes until
 `/api/health` reports the promoted version, then runs the smoke tests; without it, the summary says that
 nothing was tested. No Kubernetes, Watchtower nor cloud provider.
 
@@ -319,3 +319,11 @@ The first CI run on GitHub failed at "Install Chromium": `ubuntu-latest` now poi
 Playwright 1.57 does not support. Every workflow job runs on `ubuntu-24.04` instead, a supported image, rather
 than upgrading Playwright (pinned so that the local Chromium cache keeps working). Revisit when upgrading
 Playwright.
+
+### D-41 Development server in Docker — Applied
+
+`docker-compose.yml` is the development server, so that `docker compose up` works in a checkout; the host's file
+is `docker-compose-deploy.yml`, copied there as `docker-compose.yml` so that the runbook commands stay short. Only
+the source directories are mounted: `node_modules` (built for Alpine) and `.next` stay in the container and never
+mix with the machine's. The `dev` stage of the Dockerfile is not part of the released image. The Compose project
+is named `fabulo-dev`, so that it never shares containers or volumes with the deployment file.

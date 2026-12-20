@@ -7,14 +7,14 @@ Fabulo ships as one image, `ghcr.io/tilodoss/fabulo`, that runs anywhere Docker 
 2. Tag `vX.Y.Z` on `main`: the Release workflow builds the image, pushes it, smoke tests the pushed image,
    then tags it `X.Y.Z` and `sha-<commit>` and creates the GitHub release (`release.yml`).
 3. Promote workflow: `:staging` or `:production` points to a version, without rebuilding (`promote.yml`).
-4. The host pulls the environment tag and restarts (`docker-compose.yml`).
+4. The host pulls the environment tag and restarts (`docker-compose-deploy.yml`).
 
 At startup the container applies the pending Prisma migrations to the SQLite database on its `/data`
 volume, then starts the server. It stops within milliseconds on `SIGTERM`.
 
 ## Settings and secrets
 
-Set in `fabulo.env` next to `docker-compose.yml` (start from `.env.example`, `chmod 600 fabulo.env`).
+Set in `fabulo.env` next to the compose file (start from `.env.example`, `chmod 600 fabulo.env`).
 
 | Variable                         | Required        | Default                                   | Secret |
 | -------------------------------- | --------------- | ----------------------------------------- | ------ |
@@ -60,8 +60,9 @@ it. Fix on `main` and tag the next version. The untagged image can be deleted fr
 
 ## Deploy
 
-First time on the host: Docker with the Compose plugin, `docker-compose.yml` and `fabulo.env` in one
-directory, `docker login ghcr.io`.
+First time on the host: Docker with the Compose plugin, `docker login ghcr.io`, and one directory with
+`fabulo.env` and `docker-compose-deploy.yml` copied as `docker-compose.yml`, the name the commands below rely on.
+The repository's own `docker-compose.yml` is the development server: do not use it on the host.
 
 1. If the release has migrations, back up the database (below).
 2. Actions > Promote > Run workflow: the version (`1.2.0`) and the environment. Approve it if required.
