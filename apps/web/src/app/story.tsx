@@ -34,11 +34,11 @@ export function FinishedStory({
   if (!final || final.status === "EMPTY" || game.story.length === 0) {
     return (
       <>
-        <h1 style={styles.title}>The story</h1>
+        <h1 style={styles.title}>L’histoire</h1>
         <p style={styles.caption} role="status">
-          The game is over.
+          La partie est terminée.
         </p>
-        <p>Nobody wrote anything, so there is no story this time.</p>
+        <p>Personne n’a rien écrit&nbsp;: il n’y a pas d’histoire cette fois-ci.</p>
       </>
     );
   }
@@ -47,13 +47,13 @@ export function FinishedStory({
 
   return (
     <>
-      <h1 style={styles.title}>{final.title ?? "The story"}</h1>
+      <h1 style={styles.title}>{final.title ?? "L’histoire"}</h1>
       <p style={styles.caption} role="status">
         {!isGenerating
-          ? "The game is over."
+          ? "La partie est terminée."
           : final.title
-            ? "Drawing the illustrations…"
-            : "Writing the final story…"}
+            ? "Dessin des illustrations…"
+            : "Écriture de l’histoire finale…"}
       </p>
 
       {final.sections.length > 0 ? (
@@ -65,7 +65,7 @@ export function FinishedStory({
 
       {final.exportUrl && !isGenerating ? (
         <a href={final.exportUrl} download style={styles.linkButton}>
-          Download the story
+          Télécharger l’histoire
         </a>
       ) : null}
       {isHost && final.canRetry ? <RetryStory roomCode={roomCode} /> : null}
@@ -75,7 +75,7 @@ export function FinishedStory({
 
 function Sections({ sections }: { sections: FinalStory["sections"] }) {
   return (
-    <ol style={styles.finalStory} aria-label="Story">
+    <ol style={styles.finalStory} aria-label="Histoire">
       {sections.map((section) => (
         <li key={section.position} style={styles.storySection}>
           {/* Fixed proportions: nothing moves when the illustration arrives. */}
@@ -86,7 +86,7 @@ function Sections({ sections }: { sections: FinalStory["sections"] }) {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={section.imageUrl} alt={section.imageAlt} style={styles.illustrationImage} />
             ) : (
-              <span style={styles.caption}>Drawing…</span>
+              <span style={styles.caption}>Dessin en cours…</span>
             )}
           </div>
           <p style={styles.storyText}>{section.text}</p>
@@ -101,11 +101,13 @@ function RetryStory({ roomCode }: { roomCode: string }) {
   const retry = useRetryStory(roomCode);
 
   return (
-    <section style={styles.retry} aria-label="Host controls">
+    <section style={styles.retry} aria-label="Commandes de l’hôte">
       <ErrorMessage message={errorMessage(retry.error)} />
-      <p style={styles.caption}>Some parts could not be generated and were made simpler.</p>
+      <p style={styles.caption}>
+        Certaines parties n’ont pas pu être générées et ont été simplifiées.
+      </p>
       <Button secondary disabled={retry.isPending} onClick={() => retry.mutate()}>
-        Try again
+        Réessayer
       </Button>
     </section>
   );

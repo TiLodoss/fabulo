@@ -14,7 +14,7 @@ describe("offlineTitle", () => {
     ["Once upon a time, a baker never slept.", "Once upon a time"],
     ["il était une fois un dragon qui dormait toujours", "Il était une fois un dragon"],
     ["Rain!", "Rain"],
-    ["   ", "Our story"],
+    ["   ", "Notre histoire"],
     ["— Hello —", "Hello"],
   ])("from %j is %j", (text, title) => {
     expect(offlineTitle([piece(text)])).toBe(title);

@@ -17,9 +17,9 @@ export function Room({ session }: { session: LocalSession }) {
   function handleExit(): void {
     // Leaving the lobby is harmless: the player can join again.
     const question = isHost
-      ? "Close the room for everyone?"
+      ? "Fermer la salle pour tout le monde?"
       : room?.status === "IN_PROGRESS"
-        ? "Leave the game? You will not be able to come back."
+        ? "Quitter la partie? Tu ne pourras pas revenir."
         : null;
 
     if (!question || window.confirm(question)) {
@@ -37,7 +37,7 @@ export function Room({ session }: { session: LocalSession }) {
           <Lobby session={session} room={room} />
         )}
         <Button secondary disabled={exitRoom.isPending} onClick={handleExit}>
-          {isHost ? "Close room" : "Leave"}
+          {isHost ? "Fermer la salle" : "Quitter"}
         </Button>
       </section>
     </div>

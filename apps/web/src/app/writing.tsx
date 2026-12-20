@@ -21,19 +21,20 @@ export function WritingPhase({ roomCode, story, round, remainingMs }: Props) {
   return (
     <>
       {story.length > 0 ? (
-        <section aria-label="The story so far">
-          <h2 style={styles.sectionTitle}>The story so far</h2>
+        <section aria-label="L’histoire jusqu’ici">
+          <h2 style={styles.sectionTitle}>L’histoire jusqu’ici</h2>
           <StoryParts story={story} />
         </section>
       ) : (
-        <p style={styles.caption}>You write the beginning of the story.</p>
+        <p style={styles.caption}>C’est toi qui écris le début de l’histoire.</p>
       )}
       {round.mySubmission?.isFinal ? (
         <>
           <p style={styles.textCard}>{round.mySubmission.text}</p>
           <p style={styles.caption}>
-            Submitted. Waiting for the others: {round.submittedCount} of {round.expectedSubmissions}{" "}
-            texts are in.
+            Texte envoyé. En attente des autres&nbsp;: {round.submittedCount}{" "}
+            {round.submittedCount > 1 ? "textes reçus" : "texte reçu"} sur{" "}
+            {round.expectedSubmissions}.
           </p>
         </>
       ) : (
@@ -73,7 +74,7 @@ function Editor({ roomCode, round, remainingMs }: Omit<Props, "story">) {
     <>
       <ErrorMessage message={errorMessage(submit.error)} />
       <label style={styles.label}>
-        Your part of the story
+        Ta partie de l’histoire
         <textarea
           style={styles.textarea}
           value={text}
@@ -88,14 +89,14 @@ function Editor({ roomCode, round, remainingMs }: Omit<Props, "story">) {
         />
       </label>
       <p id="text-length" style={styles.caption}>
-        {isTimeUp ? "Time is up. " : ""}
-        {text.length} / {MAX_LENGTH} characters
+        {isTimeUp ? "Temps écoulé. " : ""}
+        {text.length} / {MAX_LENGTH} caractères
       </p>
       <Button
         disabled={isLocked || !text.trim()}
         onClick={() => submit.mutate({ roundNumber: round.number, text, final: true })}
       >
-        Submit
+        Envoyer
       </Button>
     </>
   );

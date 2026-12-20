@@ -37,7 +37,7 @@ function renderEditor(props: { remainingMs: number; isPaused?: boolean }) {
 }
 
 function type(text: string): void {
-  fireEvent.change(screen.getByLabelText("Your part of the story"), { target: { value: text } });
+  fireEvent.change(screen.getByLabelText("Ta partie de l’histoire"), { target: { value: text } });
 }
 
 beforeEach(() => {
@@ -60,8 +60,8 @@ describe("writing", () => {
   it("starts from the saved draft", () => {
     renderEditor({ remainingMs: 60_000 });
 
-    expect(screen.getByLabelText("Your part of the story")).toHaveValue("Saved before");
-    expect(screen.getByText("12 / 500 characters")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ta partie de l’histoire")).toHaveValue("Saved before");
+    expect(screen.getByText("12 / 500 caractères")).toBeInTheDocument();
   });
 
   it("saves the draft at once when the deadline comes", async () => {
@@ -89,7 +89,7 @@ describe("writing", () => {
     type("Before the pause");
 
     update({ remainingMs: 60_000, isPaused: true });
-    const field = screen.getByLabelText("Your part of the story");
+    const field = screen.getByLabelText("Ta partie de l’histoire");
     expect(field).toBeDisabled();
     expect(field).toHaveValue("Before the pause");
 
@@ -101,7 +101,7 @@ describe("writing", () => {
   it("locks the text when the time is up", () => {
     renderEditor({ remainingMs: 0 });
 
-    expect(screen.getByLabelText("Your part of the story")).toBeDisabled();
-    expect(screen.getByText(/Time is up/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Ta partie de l’histoire")).toBeDisabled();
+    expect(screen.getByText(/Temps écoulé/)).toBeInTheDocument();
   });
 });

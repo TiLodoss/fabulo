@@ -5,7 +5,8 @@ test("app boots and reports healthy", { tag: "@smoke" }, async ({ newPlayer, req
   expect(health.status()).toBe(200);
   expect(await health.json()).toMatchObject({ status: "ok", database: "ok" });
 
-  await newPlayer();
+  const page = await newPlayer();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
 });
 
 test("host creates a room and sees its code", { tag: "@smoke" }, async ({ newPlayer }) => {
@@ -44,7 +45,7 @@ test("a username already used in the room is rejected with a visible error", asy
   const player = await newPlayer();
   await joinRoom(player, roomCode, "  ada ");
   await expect(player.getByTestId("error-message")).toHaveText(
-    "Username is already taken in this room.",
+    "Ce nom est déjà pris dans cette salle.",
   );
   await expect(lobbyHeading(player)).toBeHidden();
 

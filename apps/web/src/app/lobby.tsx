@@ -19,7 +19,7 @@ export function Lobby({ session, room }: Props) {
   return (
     <>
       <h1 style={styles.cardTitle}>
-        Lobby <span style={styles.roomCode}>{session.roomCode}</span>
+        Salle d’attente <span style={styles.roomCode}>{session.roomCode}</span>
       </h1>
       <ShareLink roomCode={session.roomCode} />
       {room ? (
@@ -32,7 +32,7 @@ export function Lobby({ session, room }: Props) {
           )}
         </>
       ) : (
-        <p style={styles.caption}>Loading players...</p>
+        <p style={styles.caption}>Chargement des joueurs…</p>
       )}
     </>
   );
@@ -49,12 +49,12 @@ function ShareLink({ roomCode }: { roomCode: string }) {
 
   return (
     <div style={styles.share}>
-      <p style={styles.caption}>Share this link:</p>
+      <p style={styles.caption}>Partage ce lien&nbsp;:</p>
       <span style={styles.shareLink}>{link}</span>
       {/* Browsers only provide the clipboard over HTTPS or on localhost. */}
       {navigator.clipboard ? (
         <Button secondary onClick={() => handleCopy().catch(() => setIsCopied(false))}>
-          {isCopied ? "Copied" : "Copy link"}
+          {isCopied ? "Copié" : "Copier le lien"}
         </Button>
       ) : null}
     </div>
@@ -63,20 +63,20 @@ function ShareLink({ roomCode }: { roomCode: string }) {
 
 function PlayerList({ players, myId }: { players: LocalRoomState["players"]; myId: string }) {
   return (
-    <ul style={styles.playerList} aria-label="Players" data-testid="player-list">
+    <ul style={styles.playerList} aria-label="Joueurs" data-testid="player-list">
       {players.map((player) => (
         <li key={player.id} style={styles.playerRow}>
           <span style={styles.playerName}>{player.username}</span>
-          {player.id === myId ? <span style={styles.tag}>(you)</span> : null}
+          {player.id === myId ? <span style={styles.tag}>(toi)</span> : null}
           <span style={styles.playerStatus}>
             {player.isOnline ? null : (
-              <span style={{ ...styles.tag, ...styles.warningTag }}>Offline</span>
+              <span style={{ ...styles.tag, ...styles.warningTag }}>Hors ligne</span>
             )}
             {player.role === "HOST" ? (
-              <span style={styles.tag}>Host</span>
+              <span style={styles.tag}>Hôte</span>
             ) : (
               <span style={{ ...styles.tag, ...(player.isReady && styles.positiveTag) }}>
-                {player.isReady ? "Ready" : "Not ready"}
+                {player.isReady ? "Prêt" : "Pas prêt"}
               </span>
             )}
           </span>
@@ -87,9 +87,9 @@ function PlayerList({ players, myId }: { players: LocalRoomState["players"]; myI
 }
 
 const SETTINGS = [
-  { name: "roundCount", label: "Rounds", options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
-  { name: "writingSeconds", label: "Writing time", options: [30, 60, 90, 120, 180, 300, 600] },
-  { name: "votingSeconds", label: "Voting time", options: [15, 30, 45, 60, 90, 120, 180, 300] },
+  { name: "roundCount", label: "Manches", options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  { name: "writingSeconds", label: "Temps d’écriture", options: [30, 60, 90, 120, 180, 300, 600] },
+  { name: "votingSeconds", label: "Temps de vote", options: [15, 30, 45, 60, 90, 120, 180, 300] },
 ] as const;
 
 const DEFAULT_SETTINGS = { roundCount: 3, writingSeconds: 120, votingSeconds: 60 };
@@ -110,7 +110,7 @@ function HostControls({ room }: { room: LocalRoomState }) {
     <>
       <ErrorMessage message={errorMessage(startGame.error)} />
       <fieldset style={styles.settings}>
-        <legend style={styles.legend}>Game settings</legend>
+        <legend style={styles.legend}>Réglages de la partie</legend>
         {SETTINGS.map(({ name, label, options }) => (
           <label key={name} style={styles.label}>
             {label}
@@ -129,13 +129,13 @@ function HostControls({ room }: { room: LocalRoomState }) {
         ))}
       </fieldset>
       <p style={styles.caption} role="status">
-        {room.canStart ? "Everyone is ready." : getWaitingReason(room)}
+        {room.canStart ? "Tout le monde est prêt." : getWaitingReason(room)}
       </p>
       <Button
         disabled={!room.canStart || startGame.isPending}
         onClick={() => startGame.mutate(settings)}
       >
-        Start game
+        Commencer la partie
       </Button>
     </>
   );
@@ -145,8 +145,8 @@ function getWaitingReason({ players, minPlayers }: LocalRoomState): string {
   const waitedFor = players.filter((player) => player.role !== "HOST" && !player.isReady);
 
   return waitedFor.length > 0
-    ? `Waiting for ${waitedFor.map((player) => player.username).join(", ")} to be ready.`
-    : `At least ${minPlayers} players are needed to start.`;
+    ? `En attente de\u00a0: ${waitedFor.map((player) => player.username).join(", ")}.`
+    : `Il faut au moins ${minPlayers} joueurs pour commencer.`;
 }
 
 function PlayerControls({ session, room }: { session: LocalSession; room: LocalRoomState }) {
@@ -157,14 +157,16 @@ function PlayerControls({ session, room }: { session: LocalSession; room: LocalR
     <>
       <ErrorMessage message={errorMessage(setReady.error)} />
       <p style={styles.caption} role="status">
-        {isReady ? "Waiting for the host to start the game." : "Tell the host when you are ready."}
+        {isReady
+          ? "En attente du lancement de la partie par l’hôte."
+          : "Dis à l’hôte quand tu es prêt."}
       </p>
       <Button
         secondary={isReady}
         disabled={setReady.isPending}
         onClick={() => setReady.mutate(!isReady)}
       >
-        {isReady ? "I'm not ready" : "I'm ready"}
+        {isReady ? "Je ne suis plus prêt" : "Je suis prêt"}
       </Button>
     </>
   );

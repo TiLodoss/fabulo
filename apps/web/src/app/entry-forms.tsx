@@ -4,7 +4,7 @@ import { styles } from "./styles";
 import { Button, ErrorMessage } from "./ui";
 
 const SESSION_ENDED_MESSAGE =
-  "You are no longer in the room. It may have been closed, or you were away for too long.";
+  "Tu n’es plus dans la salle. Elle a peut-être été fermée, ou ton absence a été trop longue.";
 
 type Props = {
   previous: LocalSession | null;
@@ -17,7 +17,7 @@ function readSharedRoomCode(): string {
 }
 
 export function EntryForms({ previous, hasEnded }: Props) {
-  const [hostUsername, setHostUsername] = useState(previous?.player.username ?? "Host");
+  const [hostUsername, setHostUsername] = useState(previous?.player.username ?? "Hôte");
   const [roomCode, setRoomCode] = useState(() => previous?.roomCode ?? readSharedRoomCode());
   const [username, setUsername] = useState(previous?.player.username ?? "");
   const enterRoom = useEnterRoom();
@@ -45,9 +45,9 @@ export function EntryForms({ previous, hasEnded }: Props) {
 
       <section style={styles.grid}>
         <form style={styles.card} onSubmit={handleJoin}>
-          <h2 style={styles.cardTitle}>Join existing room</h2>
+          <h2 style={styles.cardTitle}>Rejoindre une salle</h2>
           <label style={styles.label}>
-            Room code
+            Code de la salle
             <input
               style={styles.input}
               value={roomCode}
@@ -60,7 +60,7 @@ export function EntryForms({ previous, hasEnded }: Props) {
             />
           </label>
           <label style={styles.label}>
-            Username
+            Nom de joueur
             <input
               style={styles.input}
               value={username}
@@ -71,14 +71,14 @@ export function EntryForms({ previous, hasEnded }: Props) {
             />
           </label>
           <Button disabled={enterRoom.isPending} type="submit">
-            {isJoining ? "Joining..." : "Join room"}
+            {isJoining ? "Connexion…" : "Rejoindre la salle"}
           </Button>
         </form>
 
         <form style={styles.card} onSubmit={handleCreate}>
-          <h2 style={styles.cardTitle}>Host a new room</h2>
+          <h2 style={styles.cardTitle}>Créer une nouvelle salle</h2>
           <label style={styles.label}>
-            Host username
+            Nom de l’hôte
             <input
               style={styles.input}
               value={hostUsername}
@@ -89,7 +89,7 @@ export function EntryForms({ previous, hasEnded }: Props) {
             />
           </label>
           <Button disabled={enterRoom.isPending} type="submit">
-            {isCreating ? "Creating..." : "Create room"}
+            {isCreating ? "Création…" : "Créer la salle"}
           </Button>
         </form>
       </section>

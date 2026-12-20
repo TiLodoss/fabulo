@@ -48,7 +48,7 @@ export function getStartBlocker(
 }
 
 function gameAlreadyStarted(): LocalModeError {
-  return new LocalModeError("The game has already started.", 409, "GAME_ALREADY_STARTED");
+  return new LocalModeError("La partie a déjà commencé.", 409, "GAME_ALREADY_STARTED");
 }
 
 /**
@@ -118,11 +118,11 @@ export async function startGame(actor: LocalActor, settings: GameSettings = {}):
     const blocker = getStartBlocker(room.players, now);
 
     if (blocker === "NOT_ENOUGH_PLAYERS") {
-      throw new LocalModeError(`At least ${MIN_PLAYERS} players are needed.`, 409, blocker);
+      throw new LocalModeError(`Il faut au moins ${MIN_PLAYERS} joueurs.`, 409, blocker);
     }
 
     if (blocker === "PLAYERS_NOT_READY") {
-      throw new LocalModeError("Some players are not ready.", 409, blocker);
+      throw new LocalModeError("Certains joueurs ne sont pas prêts.", 409, blocker);
     }
 
     await removeStalePlayers(tx, room.id, now);
@@ -153,7 +153,7 @@ export async function closeRoom(actor: LocalActor): Promise<void> {
 export async function leaveRoom(actor: LocalActor): Promise<void> {
   if (actor.actorRole === "HOST") {
     throw new LocalModeError(
-      "The host cannot leave. Close the room instead.",
+      "L’hôte ne peut pas quitter la salle. Ferme-la plutôt.",
       409,
       "HOST_CANNOT_LEAVE",
     );

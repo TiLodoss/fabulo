@@ -62,8 +62,8 @@ describe("the final story", () => {
   it("shows the winning pieces while the text is being written", () => {
     show({ ...ready, status: "GENERATING", title: null, sections: [], exportUrl: null });
 
-    expect(screen.getByRole("heading", { name: "The story" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Writing the final story…");
+    expect(screen.getByRole("heading", { name: "L’histoire" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Écriture de l’histoire finale…");
     expect(screen.getByText("A dragon knocked.")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
@@ -72,12 +72,12 @@ describe("the final story", () => {
     show({ ...ready, status: "GENERATING" });
 
     expect(screen.getByRole("heading", { name: "The night bakery" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Drawing the illustrations…");
+    expect(screen.getByRole("status")).toHaveTextContent("Dessin des illustrations…");
     expect(screen.getByRole("img", { name: "A baker under the moon" })).toHaveAttribute(
       "src",
       sections[0]!.imageUrl,
     );
-    expect(screen.getByText("Drawing…")).toBeInTheDocument();
+    expect(screen.getByText("Dessin en cours…")).toBeInTheDocument();
     expect(screen.getByText("One night, a dragon knocked.")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
@@ -85,12 +85,12 @@ describe("the final story", () => {
   it("offers the download once ready", () => {
     show(ready);
 
-    expect(screen.getByRole("status")).toHaveTextContent("The game is over.");
-    expect(screen.getByRole("link", { name: "Download the story" })).toHaveAttribute(
+    expect(screen.getByRole("status")).toHaveTextContent("La partie est terminée.");
+    expect(screen.getByRole("link", { name: "Télécharger l’histoire" })).toHaveAttribute(
       "href",
       ready.exportUrl,
     );
-    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument();
   });
 
   it("lets the host retry the parts that failed", async () => {
@@ -101,7 +101,7 @@ describe("the final story", () => {
     });
     show({ ...ready, canRetry: true }, true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
 
     await waitFor(() => expect(requests).toContain("/api/local/rooms/AB23CD/story/retry"));
   });
@@ -110,7 +110,7 @@ describe("the final story", () => {
     show({ ...ready, status: "EMPTY", title: null, sections: [], exportUrl: null });
 
     expect(
-      screen.getByText("Nobody wrote anything, so there is no story this time."),
+      screen.getByText("Personne n’a rien écrit : il n’y a pas d’histoire cette fois-ci."),
     ).toBeVisible();
   });
 });

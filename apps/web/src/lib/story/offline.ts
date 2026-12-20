@@ -3,7 +3,7 @@ import type { ComposedStory, StoryPiece, StoryProvider } from "./types";
 
 const TITLE_MAX_WORDS = 6;
 
-export const OFFLINE_IMAGE_PROMPT = "An abstract landscape of soft shapes and colours";
+export const OFFLINE_IMAGE_PROMPT = "Un paysage abstrait aux formes et aux couleurs douces";
 
 /** The start of the first piece, up to its first punctuation mark or a few words. */
 export function offlineTitle(pieces: StoryPiece[]): string {
@@ -15,7 +15,7 @@ export function offlineTitle(pieces: StoryPiece[]): string {
     .split(" ")
     .slice(0, TITLE_MAX_WORDS)
     .join(" ");
-  return title ? title.charAt(0).toUpperCase() + title.slice(1) : "Our story";
+  return title ? title.charAt(0).toUpperCase() + title.slice(1) : "Notre histoire";
 }
 
 export function offlineStory(pieces: StoryPiece[]): ComposedStory {

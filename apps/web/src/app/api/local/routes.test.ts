@@ -53,7 +53,7 @@ describe("local routes", () => {
     const response = await create({});
 
     expect(response.status).toBe(201);
-    expect((await response.json()).player.username).toBe("Host");
+    expect((await response.json()).player.username).toBe("Hôte");
   });
 
   it("rejects a duplicate username", async () => {

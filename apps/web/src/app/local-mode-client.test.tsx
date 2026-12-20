@@ -47,14 +47,14 @@ describe("room sharing", () => {
 
     renderClient();
 
-    expect(await screen.findByLabelText("Room code")).toHaveValue("AB23CD");
+    expect(await screen.findByLabelText("Code de la salle")).toHaveValue("AB23CD");
   });
 
   it("only shows the link when the browser cannot copy, as over plain http", async () => {
     renderClient();
 
     expect(await screen.findByText(`${window.location.origin}/?room=AB23CD`)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copier le lien" })).toBeNull();
   });
 
   it("copies the link when the browser allows it", async () => {
@@ -62,9 +62,9 @@ describe("room sharing", () => {
     vi.stubGlobal("navigator", { clipboard: { writeText } });
 
     renderClient();
-    fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Copier le lien" }));
 
-    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Copié" })).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?room=AB23CD`);
   });
 });
@@ -75,17 +75,17 @@ describe("lobby", () => {
     setReady.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
 
     renderClient();
-    fireEvent.click(await screen.findByRole("button", { name: "I'm ready" }));
-    expect(await screen.findByText("Ready")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Je suis prêt" }));
+    expect(await screen.findByText("Prêt")).toBeInTheDocument();
 
     answer(Response.json({ error: "Nope.", code: "INTERNAL_ERROR" }, { status: 500 }));
-    expect(await screen.findByText("Not ready")).toBeInTheDocument();
+    expect(await screen.findByText("Pas prêt")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Nope.");
   });
 
   it("refreshes when the player comes back, and survives a failing server", async () => {
     renderClient();
-    await screen.findByText("Not ready");
+    await screen.findByText("Pas prêt");
     getRoom.mockClear();
     getRoom.mockImplementation(() => Response.json({}, { status: 500 }));
 
@@ -93,6 +93,6 @@ describe("lobby", () => {
 
     // Less than the polling interval.
     await waitFor(() => expect(getRoom).toHaveBeenCalled(), { timeout: 500 });
-    expect(await screen.findByText("Not ready")).toBeInTheDocument();
+    expect(await screen.findByText("Pas prêt")).toBeInTheDocument();
   });
 });

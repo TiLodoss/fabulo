@@ -17,7 +17,7 @@ export function errorResponse(error: unknown): NextResponse {
   });
 
   return NextResponse.json(
-    { error: "Something went wrong. Try again.", code: "INTERNAL_ERROR" },
+    { error: "Une erreur est survenue. Réessaie.", code: "INTERNAL_ERROR" },
     { status: 500 },
   );
 }
@@ -30,7 +30,7 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
   const body: unknown = await request.json().catch(() => null);
 
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw invalidBody("Request body must be a JSON object.");
+    throw invalidBody("Le corps de la requête doit être un objet JSON.");
   }
 
   return body as Record<string, unknown>;
@@ -41,7 +41,7 @@ export async function readUsername(request: Request): Promise<string | undefined
   const { username } = await readJsonObject(request);
 
   if (username !== undefined && typeof username !== "string") {
-    throw new LocalModeError("Username must be a string.", 400, "INVALID_USERNAME");
+    throw new LocalModeError("Le nom de joueur doit être du texte.", 400, "INVALID_USERNAME");
   }
 
   return username;
@@ -51,7 +51,7 @@ export async function readReady(request: Request): Promise<boolean> {
   const { ready } = await readJsonObject(request);
 
   if (typeof ready !== "boolean") {
-    throw invalidBody("`ready` must be true or false.");
+    throw invalidBody("`ready` doit valoir true ou false.");
   }
 
   return ready;
@@ -63,7 +63,7 @@ function isIntegerBetween(value: unknown, min: number, max: number): value is nu
 
 function readRoundNumber({ roundNumber }: Record<string, unknown>): number {
   if (!isIntegerBetween(roundNumber, 1, MAX_ROUNDS)) {
-    throw invalidBody("`roundNumber` is invalid.");
+    throw invalidBody("`roundNumber` n’est pas valide.");
   }
 
   return roundNumber;
@@ -78,7 +78,7 @@ export async function readGameSettings(request: Request): Promise<GameSettings> 
     const value = body[name];
 
     if (value !== undefined && !isIntegerBetween(value, min, max)) {
-      throw invalidBody(`\`${name}\` must be an integer between ${min} and ${max}.`);
+      throw invalidBody(`\`${name}\` doit être un entier entre ${min} et ${max}.`);
     }
 
     return value;
@@ -98,7 +98,7 @@ export async function readSubmission(
   const { text, final } = body;
 
   if (typeof text !== "string" || typeof final !== "boolean") {
-    throw invalidBody("`text` must be a string and `final` true or false.");
+    throw invalidBody("`text` doit être du texte et `final` valoir true ou false.");
   }
 
   return { roundNumber: readRoundNumber(body), text, final };
@@ -109,7 +109,7 @@ export async function readVote(request: Request): Promise<Parameters<typeof cast
   const { submissionId } = body;
 
   if (typeof submissionId !== "string") {
-    throw invalidBody("`submissionId` must be a string.");
+    throw invalidBody("`submissionId` doit être du texte.");
   }
 
   return { roundNumber: readRoundNumber(body), submissionId };
@@ -120,11 +120,11 @@ export async function readControl(request: Request): Promise<Parameters<typeof c
   const { action, phase } = body;
 
   if (action !== "pause" && action !== "resume" && action !== "skip") {
-    throw invalidBody("`action` must be pause, resume or skip.");
+    throw invalidBody("`action` doit valoir pause, resume ou skip.");
   }
 
   if (phase !== "WRITING" && phase !== "VOTING" && phase !== "RESULTS") {
-    throw invalidBody("`phase` is invalid.");
+    throw invalidBody("`phase` n’est pas valide.");
   }
 
   return { action, roundNumber: readRoundNumber(body), phase };
