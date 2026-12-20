@@ -42,4 +42,5 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
   s’applique seule au démarrage des conteneurs; avec `yarn dev`, lancer `yarn install`, `yarn db:generate` et
   `yarn db:migrate:dev` une fois.
 - Vérifié : 25 tests unitaires et 1 test E2E ajoutés, suite complète verte.
+- Image Docker de production construite avec l’ensemble du lot : `scripts/smoke-image.sh` passe.
 - Pas vérifié : le résultat avec la vraie API Claude (aucune clé disponible, comme au sprint 05).
