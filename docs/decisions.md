@@ -22,9 +22,9 @@ These were decided by default to keep moving; they deserve a look.
    the LAN IP. Safari on iOS is the main gap.
 4. **Players removed after 2 minutes away from the lobby** (D-18). A phone locked for longer than that must
    rejoin. Lengthen the delay if this proves annoying at real parties.
-5. **Waiting time of the illustrations.** Measured on 7 real drawings with Opus 5.5: 80 to 200 s each, so
-   3 to 6 minutes for 3 sections, the first one being drawn alone (D-46), and more for 10. They appear one by
-   one. A faster model may be enough (`FABULO_ILLUSTRATION_MODEL`, D-49): compare on `/admin/illustrations`.
+5. **Waiting time of the illustrations.** With Opus 5.5, 80 to 200 s per drawing, the first one being drawn
+   alone (D-46), so 3 to 6 minutes for 3 sections. Sonnet 5.5 now draws them (D-49): its times are shown on
+   `/admin/illustrations` and in the logs, and are still to be noted here.
 
 ## Process
 
@@ -389,7 +389,9 @@ documentation asks for a long random one.
 
 The drawings take nearly all the time and tokens of a story, while its text takes about 15 s and writes the
 visual sheet that keeps the series consistent (D-46). `FABULO_ILLUSTRATION_MODEL` and
-`FABULO_ILLUSTRATION_FAST` only change the drawings; unset, nothing changes. The admin page picks from a closed
-list (`ILLUSTRATION_MODELS`, with the prices used for its estimates) and keeps every version of a scene to
-compare them. Fast mode has its own rate limit, zero on an account without access: a game then goes on at the
-usual speed, while the admin page shows the error, as a silent change would spoil the comparison. Haiku gets no server-side fallback: the API has none for it.
+`FABULO_ILLUSTRATION_FAST` only change the drawings. The maintainer compared the models on the admin page and
+chose Sonnet 5.5, now the default (2026-12-21); Opus 5.5 still writes the story and the sheet. The admin page
+picks from a closed list (`ILLUSTRATION_MODELS`, with the prices used for its estimates) and keeps every
+version of a scene to compare them. Fast mode has its own rate limit, zero on an account without access: a
+game then goes on at the usual speed, while the admin page shows the error, as a silent change would spoil the
+comparison. Haiku gets no server-side fallback: the API has none for it.

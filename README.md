@@ -158,12 +158,12 @@ ANTHROPIC_API_KEY="sk-ant-..."
 # Optional. Default: claude-opus-5-5
 FABULO_STORY_MODEL="claude-opus-5-5"
 
-# Optional. Draws the illustrations; default: the model of the story
+# Optional. Draws the illustrations. Default: claude-sonnet-5-5
 FABULO_ILLUSTRATION_MODEL="claude-opus-5-5"
 
 # Optional. Fast mode for the illustrations: faster, at twice the price. The Anthropic account needs a fast mode
-# rate limit above zero; otherwise they are drawn at the usual speed. Sonnet and Haiku refuse it: every drawing
-# would then be made offline
+# rate limit above zero; otherwise they are drawn at the usual speed. Only with Opus above: Sonnet, the default, and
+# Haiku refuse it, and every drawing would then be made offline
 FABULO_ILLUSTRATION_FAST="true"
 ```
 

@@ -64,4 +64,5 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 - Pas vérifié : la fluidité des animations sur un vrai téléphone.
 - Modèle des dessins réglable à part (`FABULO_ILLUSTRATION_MODEL`, `FABULO_ILLUSTRATION_FAST`), avec un
   sélecteur sur la page d’essai. Opus, Sonnet et Haiku répondent avec la clé actuelle; le mode rapide est refusé
-  (limite de 0 pour l’organisation). Comparaison des modèles à faire depuis la page.
+  (limite de 0 pour l’organisation).
+- Après essais, Sonnet 5.5 est retenu pour les dessins et devient le modèle par défaut (2026-12-21).

@@ -16,6 +16,8 @@ import {
 } from "./types";
 
 export const DEFAULT_STORY_MODEL = "claude-opus-5-5";
+/** Chosen after comparing the models on the admin page. */
+export const DEFAULT_ILLUSTRATION_MODEL = "claude-sonnet-5-5";
 
 /** Attempts per call, transport errors and invalid outputs included. The SDK does not retry. */
 export const MAX_ATTEMPTS = 3;
@@ -26,7 +28,7 @@ type Options = {
   apiKey: string;
   /** Writes the story and its visual sheet. */
   model?: string;
-  /** Draws the illustrations. Default: the model that writes the story. */
+  /** Draws the illustrations. */
   illustrationModel?: string;
   fastIllustrations?: boolean;
   /** Per attempt. */
@@ -122,7 +124,7 @@ export function parseStory(text: string, pieceCount: number): ComposedStory | nu
 export function createClaudeProvider(options: Options): StoryProvider {
   const model = options.model || DEFAULT_STORY_MODEL;
   const illustrationModel: IllustrationModel = {
-    id: options.illustrationModel || model,
+    id: options.illustrationModel || DEFAULT_ILLUSTRATION_MODEL,
     fast: options.fastIllustrations ?? false,
   };
   const timeoutMs = options.timeoutMs ?? { story: 90_000, illustration: 300_000 };

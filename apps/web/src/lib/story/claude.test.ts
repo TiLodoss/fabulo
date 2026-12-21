@@ -196,8 +196,8 @@ describe("drawIllustration", () => {
     expect(JSON.stringify(second["messages"])).not.toContain("<reference>");
   });
 
-  it("draws with the model of the story by default, at the usual speed", async () => {
-    const { provider, requests } = setupWith({ model: "claude-sonnet-5-5" }, message(SVG));
+  it("draws with Sonnet by default, whatever writes the story, at the usual speed", async () => {
+    const { provider, requests } = setupWith({ model: "claude-opus-5-5" }, message(SVG));
 
     await provider.drawIllustration(section);
 
@@ -228,7 +228,7 @@ describe("drawIllustration", () => {
   it("goes on at the usual speed when fast mode is rate limited, except for a try", async () => {
     const limited = () => apiError(429, { "retry-after": "60" });
     const { provider, requests, sleep } = setupWith(
-      { fastIllustrations: true },
+      { illustrationModel: "claude-opus-5-5", fastIllustrations: true },
       limited(),
       message(SVG),
       limited(),
