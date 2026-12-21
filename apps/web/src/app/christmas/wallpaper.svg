@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="200" viewBox="0 0 120 200">
+<rect width="120" height="200" fill="#4b131b"/>
+<g id="half"><path fill="#561821" d="M60 14C66 30 82 34 80 50 78 62 66 60 66 50 64 60 72 70 86 66 98 62 100 48 94 38 108 52 106 78 88 84 78 88 70 84 66 78 68 96 80 98 92 96 84 110 70 108 64 98 66 116 72 128 60 148Z"/><path fill="none" stroke="#561821" stroke-width="2.5" d="M60 0C96 24 122 58 120 100 118 142 92 176 60 200"/></g>
+<use xlink:href="#half" transform="matrix(-1 0 0 1 120 0)"/>
+</svg>

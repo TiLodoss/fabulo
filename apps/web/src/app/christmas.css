@@ -1,57 +1,282 @@
+/* The living room behind the content. Its pictures are exported from docs/mockups/christmas-fireside.html. */
+@font-face {
+  font-family: "Great Vibes";
+  font-display: swap;
+  src: url("./christmas/great-vibes.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./christmas/eb-garamond.woff2") format("woff2");
+}
+
+/* Room left for the garland and for the end of the scene, and width of the wall beside the cards. */
+.scene {
+  --scene-top: 8.5rem;
+  --scene-bottom: 20rem;
+  --wall-width: calc(50vw - 29rem);
+}
+
+.scene-room {
+  --wall-width: calc(50vw - 18rem);
+}
+
 /* Drawn behind the content: the page is its own stacking context (see styles.ts). */
 .christmas-decor {
+  --floor-height: 104px;
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  background: url("./christmas/wallpaper.svg") 0 0 / 86px 144px;
 }
 
-.snowflake {
+.christmas-decor > * {
   position: absolute;
+}
+
+.christmas-decor .light {
+  inset: 0;
+  background:
+    radial-gradient(
+      46rem 34rem at calc(100% - var(--wall-width) / 2) calc(100% - 190px),
+      rgb(255 150 62 / 0.4),
+      rgb(255 120 40 / 0.12) 48%,
+      transparent 72%
+    ),
+    radial-gradient(
+      34rem 34rem at calc(var(--wall-width) / 2) calc(100% - 260px),
+      rgb(255 190 110 / 0.24),
+      transparent 70%
+    );
+}
+
+.christmas-decor .shade {
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 62%, transparent 35%, rgb(12 1 4 / 0.72) 100%);
+}
+
+.christmas-decor .skirting {
+  left: 0;
+  right: 0;
+  bottom: var(--floor-height);
+  height: 40px;
+  background: linear-gradient(
+    #a0724a 0 2px,
+    #4a2a19 2px 7px,
+    #7a5030 7px 9px,
+    #3b2013 9px 34px,
+    #6b4428 34px 36px,
+    #1d0e08 36px
+  );
+}
+
+.christmas-decor .floor {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--floor-height);
+  overflow: hidden;
+  background: #2b150b;
+}
+
+.christmas-decor .floor::before {
+  content: "";
+  position: absolute;
+  left: -40%;
+  right: -40%;
   top: 0;
-  border-radius: 50%;
-  background: white;
-  opacity: 0.75;
-  animation: snowfall linear infinite;
+  height: 340px;
+  transform-origin: 50% 0;
+  transform: perspective(340px) rotateX(62deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 86px, rgb(14 5 2 / 0.85) 86px 88px),
+    repeating-linear-gradient(
+      90deg,
+      #5b3019 0 88px,
+      #4d2815 88px 176px,
+      #653720 176px 264px,
+      #472411 264px 352px,
+      #572e19 352px 440px
+    );
 }
 
-.bulb {
+.christmas-decor .floor::after {
+  content: "";
   position: absolute;
-  top: 6px;
-  width: 9px;
-  height: 13px;
-  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-  animation: twinkle 2.4s ease-in-out infinite alternate;
+  inset: 0;
+  background:
+    radial-gradient(
+      24rem 8rem at calc(100% - var(--wall-width) / 2) 0,
+      rgb(255 158 70 / 0.55),
+      transparent
+    ),
+    radial-gradient(
+      18rem 6rem at calc(var(--wall-width) / 2) 0,
+      rgb(255 190 110 / 0.16),
+      transparent
+    ),
+    linear-gradient(rgb(10 2 1 / 0.45), transparent 26%, rgb(10 2 1 / 0.6));
 }
 
-@keyframes snowfall {
-  from {
-    transform: translate(0, -5vh);
-  }
-  50% {
-    transform: translate(2rem, 50vh);
-  }
-  to {
-    transform: translate(0, 105vh);
-  }
+.christmas-decor .flicker {
+  inset: 0;
+  background: radial-gradient(
+    30rem 26rem at calc(100% - var(--wall-width) / 2) calc(100% - 170px),
+    rgb(255 140 50 / 0.26),
+    transparent 72%
+  );
+  animation: flicker 4.6s ease-in-out infinite;
 }
 
-@keyframes twinkle {
-  from {
+.christmas-decor .garland {
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 150px;
+  background: url("./christmas/garland.webp") 50% 0 / 560px 150px repeat-x;
+}
+
+.christmas-decor .tree,
+.christmas-decor .hearth {
+  width: clamp(180px, calc(var(--wall-width) - 0.5rem), 27rem);
+}
+
+.christmas-decor .tree {
+  left: calc(var(--wall-width) / 2);
+  bottom: 22px;
+  aspect-ratio: 480 / 660;
+  transform: translateX(-50%);
+  background: url("./christmas/tree.webp") 0 0 / 100% 100%;
+}
+
+.christmas-decor .tree-lights {
+  position: absolute;
+  inset: 0;
+  background: url("./christmas/tree-lights.webp") 0 0 / 100% 100%;
+  animation: glimmer 5s ease-in-out infinite alternate;
+}
+
+.christmas-decor .hearth {
+  right: calc(var(--wall-width) / 2);
+  bottom: 30px;
+  aspect-ratio: 640 / 600;
+  transform: translateX(50%);
+  background: url("./christmas/hearth.webp") 0 0 / 100% 100%;
+}
+
+/* Black where nothing burns, which "screen" makes transparent. */
+.christmas-decor .fire {
+  position: absolute;
+  left: 29%;
+  bottom: 11.2%;
+  width: 42%;
+  height: 42%;
+  mix-blend-mode: screen;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  18% {
+    opacity: 0.8;
+  }
+  31% {
+    opacity: 0.55;
+  }
+  52% {
     opacity: 1;
   }
-  to {
-    opacity: 0.4;
+  68% {
+    opacity: 0.6;
+  }
+  84% {
+    opacity: 0.9;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .snowflake {
-    display: none;
+@keyframes glimmer {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* No wall beside the cards: the scene stands at the end of the page, instead of showing in pieces between them. */
+@media (max-width: 1100px) {
+  .scene {
+    --scene-bottom: min(33rem, 92vw);
+    --wall-width: 50vw;
   }
 
-  .bulb {
+  .christmas-decor {
+    position: absolute;
+  }
+
+  .christmas-decor .tree,
+  .christmas-decor .hearth {
+    width: min(47vw, 24rem);
+  }
+
+  .christmas-decor .garland {
+    background-size: 448px 120px;
+  }
+}
+
+@media (max-width: 700px) {
+  .scene {
+    --scene-top: 7rem;
+    --scene-bottom: 19rem;
+  }
+
+  .christmas-decor {
+    --floor-height: 74px;
+  }
+
+  .christmas-decor .light {
+    background:
+      radial-gradient(
+        18rem 17rem at 75% calc(100% - 120px),
+        rgb(255 150 62 / 0.34),
+        transparent 75%
+      ),
+      radial-gradient(
+        13rem 15rem at 25% calc(100% - 150px),
+        rgb(255 190 110 / 0.18),
+        transparent 75%
+      );
+  }
+
+  .christmas-decor .flicker {
+    background: radial-gradient(
+      14rem 13rem at 75% calc(100% - 110px),
+      rgb(255 140 50 / 0.24),
+      transparent 72%
+    );
+  }
+
+  .christmas-decor .tree {
+    bottom: 14px;
+    width: 48vw;
+  }
+
+  .christmas-decor .hearth {
+    bottom: 20px;
+    width: 50vw;
+  }
+}
+
+/* The fire stops too (see christmas-fire.ts). */
+@media (prefers-reduced-motion: reduce) {
+  .christmas-decor .flicker,
+  .christmas-decor .tree-lights {
     animation: none;
   }
 }

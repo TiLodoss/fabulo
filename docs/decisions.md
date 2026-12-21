@@ -337,12 +337,14 @@ message catalogue nor locale switch. Error `code`s, URLs, logs and the documenta
 prompts sent to Claude too: they already ask for the language of the story. Texts use the typographic
 apostrophe (`’`), which locators in tests must use as well.
 
-### D-43 Christmas theme as colour overrides — Applied
+### D-43 Christmas theme as style overrides — Applied
 
 Temporary by design: `THEME` in `apps/web/src/app/theme.ts` switches it, and the usual styles are kept as they
-were, with a small set of colour overrides on top. A date or an environment variable would have saved one release
-in January, but made the static page dynamic. The decorations are CSS only, behind the content, and stop with
-reduced motion, which the E2E browsers also ask for since the animations slowed the suite down.
+were, with a set of overrides on top: colours, fonts and spacing, never the arrangement of a screen. A date or an environment variable would have saved one release
+in January, but made the static page dynamic. The decorations stay behind the content, and stop with
+reduced motion, which the E2E browsers also ask for since the animations slowed the suite down. They are pictures
+rather than drawings made in the browser, which would cost each phone the drawing time and the app its code; only the
+fire is drawn live, in WebGL. Fonts and pictures are part of the app, which must work without internet.
 
 ### D-44 QR code drawn in the browser — Applied
 

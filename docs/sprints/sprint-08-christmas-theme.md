@@ -7,7 +7,7 @@ Dress the interface for the holidays, without changing how it works, in a way th
 ## Scope
 
 - Christmas colours for the existing screens.
-- Light decorations: falling snow and a string of lights.
+- Light decorations: falling snow and a string of lights (replaced, see [Second version](#second-version)).
 - A single switch between the Christmas and the usual look.
 
 Out of scope: a theme picker for players, a switch by date or by environment variable, sounds, the exported
@@ -63,7 +63,23 @@ story (a keepsake that outlives the holidays).
 
 - Christmas theme, enabled.
 
+## Second version
+
+The first look was too plain. It is now a living room in the evening, "Au coin du feu", first tried in
+`docs/mockups/christmas-fireside.html`. It replaces these points of the scope and tasks above:
+
+- The theme also changes fonts, sizes and spacing, but never how a screen arranges its elements (unit tested).
+- Titles use Great Vibes, and everything else EB Garamond. Both fonts are served by the app, with their licences.
+- The tree, its lights, the fireplace and the garland are pictures (about 500 KB in total), exported as WebP from the
+  canvases of `docs/mockups/christmas-fireside.html`. The wall, the floor and the light are CSS.
+- The fire is a small WebGL drawing (`christmas-fire.ts`). Without WebGL, the logs and embers of the picture remain.
+- Up to 1100 px wide, the scene stands at the end of the page: there is no wall left beside the cards.
+
+Still true: no dependency, nothing loaded from another server, decorations behind the content, and no animation when
+the device asks for reduced motion.
+
 ## Removing the theme
 
 Set `THEME` to `"default"` in `apps/web/src/app/theme.ts` and release. To delete it for good, also remove
-`christmas.ts`, `christmas.css`, `christmas-decor.tsx`, their tests and their uses.
+`christmas.ts`, `christmas.css`, `christmas-decor.tsx`, `christmas-fire.ts`, the `christmas` folder, their tests and
+their uses.

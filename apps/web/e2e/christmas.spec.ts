@@ -11,6 +11,8 @@ test("the Christmas decorations stay behind the content", async ({ newPlayer }) 
   const isOnTop = (name: string) =>
     host.getByRole("button", { name }).evaluate((button) => {
       const layer = document.querySelector<HTMLElement>(".christmas-decor")!;
+      // Nothing is found outside the window.
+      button.scrollIntoView({ block: "center" });
       const { x, y, width, height } = button.getBoundingClientRect();
       layer.style.pointerEvents = "auto";
       const top = document.elementFromPoint(x + width / 2, y + height / 2);
@@ -26,12 +28,14 @@ test("the Christmas decorations stay behind the content", async ({ newPlayer }) 
   expect(await isOnTop("Fermer la salle")).toBe(true);
 });
 
-test("the snow stops when the device asks for reduced motion", async ({ newPlayer }) => {
+test("the decorations stand still when the device asks for reduced motion", async ({
+  newPlayer,
+}) => {
   const page = await newPlayer();
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const flake = page.getByTestId("christmas-decor").locator(".snowflake").first();
-  await expect(flake).toBeVisible();
+  const lights = page.getByTestId("christmas-decor").locator(".tree-lights");
+  await expect(lights).toHaveCSS("animation-name", "glimmer");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(flake).toBeHidden();
+  await expect(lights).toHaveCSS("animation-name", "none");
 });

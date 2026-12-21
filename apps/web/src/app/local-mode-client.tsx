@@ -11,14 +11,14 @@ export function LocalModeClient() {
   const { isPending, session, previous, hasEnded } = useLocalSession();
 
   return (
-    <main style={styles.page}>
+    <main className={session ? "scene scene-room" : "scene"} style={styles.page}>
       <Decor theme={THEME} />
       {session ? (
         <Room key={session.player.id} session={session} />
       ) : (
         <>
           <header style={styles.heroCard}>
-            <p style={styles.eyebrow}>Fabulo</p>
+            <p style={styles.brand}>Fabulo</p>
             <h1 style={styles.title}>Mode local</h1>
             <p style={styles.subtitle}>
               {isPending

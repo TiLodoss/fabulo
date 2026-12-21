@@ -6,21 +6,21 @@ import { applyTheme, baseStyles } from "./styles";
 
 afterEach(cleanup);
 
-// Colours only: the layout is the same with and without the theme.
-const COSMETIC = ["background", "border", "borderLeft", "borderColor", "boxShadow", "color"];
+// The theme changes the look of the elements, never how a screen arranges them.
+const ARRANGEMENT =
+  /^(display|position|top|zIndex|flex|grid|align|justify|order|(min|max)?(width|height)$)/i;
 
 describe("theme", () => {
   it("leaves the usual styles untouched by default", () => {
     expect(applyTheme("default")).toEqual(baseStyles);
   });
 
-  it("only changes colours for Christmas", () => {
+  it("keeps the arrangement of the screens for Christmas", () => {
     const { page, ...others } = christmasStyles;
-    const properties = [page, ...Object.values(others)].flatMap((style) => Object.keys(style));
+    const properties = Object.values(others).flatMap((style) => Object.keys(style));
 
-    expect(properties.filter((name) => !COSMETIC.includes(name))).toEqual([]);
+    expect(properties.filter((name) => ARRANGEMENT.test(name))).toEqual([]);
     expect(applyTheme("christmas").page).toEqual({ ...baseStyles.page, ...page });
-    expect(applyTheme("christmas").grid).toEqual(baseStyles.grid);
   });
 
   it("decorates the page for Christmas only, without any content to read", () => {

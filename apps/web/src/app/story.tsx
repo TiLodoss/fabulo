@@ -34,7 +34,7 @@ export function FinishedStory({
   if (!final || final.status === "EMPTY" || game.story.length === 0) {
     return (
       <>
-        <h1 style={styles.title}>L’histoire</h1>
+        <h1 style={styles.storyTitle}>L’histoire</h1>
         <p style={styles.caption} role="status">
           La partie est terminée.
         </p>
@@ -47,7 +47,7 @@ export function FinishedStory({
 
   return (
     <>
-      <h1 style={styles.title}>{final.title ?? "L’histoire"}</h1>
+      <h1 style={styles.storyTitle}>{final.title ?? "L’histoire"}</h1>
       <p style={styles.caption} role="status">
         {!isGenerating
           ? "La partie est terminée."

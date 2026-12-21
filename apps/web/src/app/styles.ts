@@ -2,6 +2,20 @@ import type { CSSProperties } from "react";
 import { christmasStyles } from "./christmas";
 import { THEME, type Theme } from "./theme";
 
+const eyebrow = {
+  margin: 0,
+  letterSpacing: "0.08em",
+  textTransform: "uppercase",
+  fontSize: "0.75rem",
+  color: "#376053",
+} satisfies CSSProperties;
+
+const title = {
+  margin: "0.35rem 0 0",
+  fontSize: "clamp(1.9rem, 4vw, 2.7rem)",
+  fontFamily: "Space Grotesk, Manrope, sans-serif",
+} satisfies CSSProperties;
+
 export const baseStyles = {
   page: {
     // Its own stacking context, so that decorations fit between the background and the content.
@@ -24,18 +38,10 @@ export const baseStyles = {
     backdropFilter: "blur(4px)",
     background: "rgba(255, 255, 255, 0.75)",
   },
-  eyebrow: {
-    margin: 0,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase",
-    fontSize: "0.75rem",
-    color: "#376053",
-  },
-  title: {
-    margin: "0.35rem 0 0",
-    fontSize: "clamp(1.9rem, 4vw, 2.7rem)",
-    fontFamily: "Space Grotesk, Manrope, sans-serif",
-  },
+  eyebrow,
+  // The name of the game, on the home page.
+  brand: eyebrow,
+  title,
   subtitle: {
     margin: "0.65rem 0 0",
     color: "#2f4a3f",
@@ -286,6 +292,7 @@ export const baseStyles = {
     gap: "0.6rem",
     marginLeft: "auto",
   },
+  storyTitle: title,
   finalStory: {
     margin: 0,
     padding: 0,

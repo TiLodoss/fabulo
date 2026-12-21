@@ -26,6 +26,9 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 - Vérifié : 3 tests unitaires et 2 tests E2E ajoutés, suite complète verte, captures de chaque écran en format
   téléphone et bureau, contraste des textes d’au moins 5,4:1.
 - Pour le retirer : `THEME = "default"` dans `apps/web/src/app/theme.ts`.
+- Deuxième version (2026-12-21) : « Au coin du feu », un salon avec sapin, cheminée et feu animé, et de nouvelles
+  polices. Maquette : `docs/mockups/christmas-fireside.html`.
+- Pas vérifié : la fluidité du feu sur un vrai téléphone.
 
 ## 3. Code QR (sprint 09)
 
