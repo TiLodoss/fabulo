@@ -52,3 +52,17 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
   le cas de l’hôte, qui ne peut pas quitter sa salle sans la fermer, et celui d’une partie en cours, qu’on ne peut
   plus rejoindre après l’avoir quittée. En attendant, « Quitter » puis scanner de nouveau.
 - **Retirer le thème de Noël** après les Fêtes, à la main : `THEME = "default"` dans `apps/web/src/app/theme.ts`.
+
+## 5. Illustrations gouache et page d’essai (sprint 11)
+
+- Branche `feature/sprint-11-illustrations`. Style « BD gouache » commun, fiche visuelle par histoire, premier
+  dessin donné en référence aux suivants, animations lentes en CSS.
+- Page cachée `/admin/illustrations`, active seulement avec `FABULO_ADMIN_PASSWORD`.
+- Migration : une colonne facultative sur `Story`. Avec `yarn dev`, lancer `yarn db:generate` et
+  `yarn db:migrate:dev` une fois.
+- Vérifié avec la vraie API Claude : deux histoires de 3 scènes et un dessin seul, de 80 à 200 s par dessin.
+- Pas vérifié : la fluidité des animations sur un vrai téléphone.
+- Modèle des dessins réglable à part (`FABULO_ILLUSTRATION_MODEL`, `FABULO_ILLUSTRATION_FAST`), avec un
+  sélecteur sur la page d’essai. Opus, Sonnet et Haiku répondent avec la clé actuelle; le mode rapide est refusé
+  (limite de 0 pour l’organisation).
+- Après essais, Sonnet 5.5 est retenu pour les dessins et devient le modèle par défaut (2026-12-21).

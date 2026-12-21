@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClaudeProvider, MAX_ATTEMPTS, parseStory } from "./claude";
-import { STORY_SYSTEM_PROMPT } from "./prompts";
+import { ILLUSTRATION_STYLE, STORY_SYSTEM_PROMPT } from "./prompts";
 import type { StoryPiece } from "./types";
 
 const pieces: StoryPiece[] = [
@@ -10,6 +10,7 @@ const pieces: StoryPiece[] = [
 
 const story = {
   title: "The night bakery",
+  artDirection: "Palette: #1b2430 for the shadows. The baker: tall, flour on the apron.",
   sections: [
     { text: "A baker never slept.", imagePrompt: "A baker at night" },
     { text: "One night, a dragon knocked.", imagePrompt: "A dragon at a door" },
@@ -42,6 +43,13 @@ function apiError(status: number, headers: Record<string, string> = {}): Respons
 
 /** Answers the requests in order, and records them. */
 function setup(...replies: Reply[]) {
+  return setupWith({}, ...replies);
+}
+
+function setupWith(
+  options: Partial<Parameters<typeof createClaudeProvider>[0]>,
+  ...replies: Reply[]
+) {
   const requests: Array<Record<string, unknown>> = [];
   const sleep = vi.fn(async () => {});
   const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
@@ -55,6 +63,7 @@ function setup(...replies: Reply[]) {
     fetch: fetch as unknown as typeof globalThis.fetch,
     sleep,
     timeoutMs: { story: 20, illustration: 20 },
+    ...options,
   });
   return { provider, requests, sleep, fetch };
 }
@@ -172,6 +181,81 @@ describe("drawIllustration", () => {
     expect(requests[0]).not.toHaveProperty("output_config.format");
   });
 
+  it("draws after the sheet and the first drawing of the story, in the usual style", async () => {
+    const { provider, requests } = setup(message(SVG), message(SVG));
+
+    await provider.drawIllustration(section, { artDirection: "Palette: #1b2430", reference: SVG });
+    await provider.drawIllustration(section, { style: "Pencil sketch" });
+
+    const [first, second] = requests as [Record<string, unknown>, Record<string, unknown>];
+    expect(first["system"]).toContain(ILLUSTRATION_STYLE);
+    expect(JSON.stringify(first["messages"])).toContain("Palette: #1b2430");
+    expect(JSON.stringify(first["messages"])).toContain("<reference><svg");
+    expect(second["system"]).toContain("Pencil sketch");
+    expect(second["system"]).not.toContain(ILLUSTRATION_STYLE);
+    expect(JSON.stringify(second["messages"])).not.toContain("<reference>");
+  });
+
+  it("draws with Sonnet by default, whatever writes the story, at the usual speed", async () => {
+    const { provider, requests } = setupWith({ model: "claude-opus-5-5" }, message(SVG));
+
+    await provider.drawIllustration(section);
+
+    expect(provider.illustrationModel).toBe("claude-sonnet-5-5");
+    expect(requests[0]).toMatchObject({ model: "claude-sonnet-5-5", fallbacks: "default" });
+    expect(requests[0]).not.toHaveProperty("speed");
+  });
+
+  it("draws with its own model and speed, which do not change the story", async () => {
+    const { provider, requests } = setupWith(
+      { illustrationModel: "claude-opus-5-5", fastIllustrations: true, model: "claude-sonnet-5-5" },
+      message(JSON.stringify(story)),
+      message(SVG),
+    );
+
+    await provider.composeStory(pieces);
+    await provider.drawIllustration(section);
+
+    expect(provider).toMatchObject({
+      model: "claude-sonnet-5-5",
+      illustrationModel: "claude-opus-5-5 (fast)",
+    });
+    expect(requests[0]).toMatchObject({ model: "claude-sonnet-5-5" });
+    expect(requests[0]).not.toHaveProperty("speed");
+    expect(requests[1]).toMatchObject({ model: "claude-opus-5-5", speed: "fast" });
+  });
+
+  it("goes on at the usual speed when fast mode is rate limited, except for a try", async () => {
+    const limited = () => apiError(429, { "retry-after": "60" });
+    const { provider, requests, sleep } = setupWith(
+      { illustrationModel: "claude-opus-5-5", fastIllustrations: true },
+      limited(),
+      message(SVG),
+      limited(),
+      limited(),
+      limited(),
+    );
+
+    expect(await provider.drawIllustration(section)).toMatchObject({ value: SVG, attempts: 2 });
+    expect(requests.map((request) => request["speed"])).toEqual(["fast", undefined]);
+    expect(sleep).toHaveBeenCalledWith(0);
+
+    await expect(
+      provider.drawIllustration(section, { model: { id: "claude-opus-5-5", fast: true } }),
+    ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    expect(requests.slice(2).map((request) => request["speed"])).toEqual(["fast", "fast", "fast"]);
+  });
+
+  it("draws with the model of the try, without a fallback on Haiku", async () => {
+    const { provider, requests } = setupWith({ fastIllustrations: true }, message(SVG));
+
+    await provider.drawIllustration(section, { model: { id: "claude-haiku-5-5", fast: false } });
+
+    expect(requests[0]).toMatchObject({ model: "claude-haiku-5-5" });
+    expect(requests[0]).not.toHaveProperty("speed");
+    expect(requests[0]).not.toHaveProperty("fallbacks");
+  });
+
   it("retries an unsafe drawing, then gives up", async () => {
     const unsafe = SVG.replace("<rect/>", "<script>alert(1)</script>");
     const { provider } = setup(message(unsafe), message(unsafe), message(unsafe));
@@ -196,6 +280,7 @@ describe("parseStory", () => {
     ["[]", 2],
     [JSON.stringify({ ...story, title: "" }), 2],
     [JSON.stringify({ ...story, title: "x".repeat(121) }), 2],
+    [JSON.stringify({ ...story, artDirection: "" }), 2],
     [JSON.stringify({ ...story, sections: [{ text: "a" }, { text: "b" }] }), 2],
     [JSON.stringify(story), 3],
   ])("rejects %j for %i pieces", (text, count) => {

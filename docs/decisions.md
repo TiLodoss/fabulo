@@ -15,16 +15,16 @@ These were decided by default to keep moving; they deserve a look.
    (`v0.1.0`) to exercise the release; promote it to `staging` once the environments (reviewers, `APP_URL`)
    are set up. The GHCR package is private by default: the host needs `docker login ghcr.io`, or the package
    made public.
-2. **Illustrations drawn by Claude as SVG** (D-29). Simple and one vendor, but stylised. A raster image
-   provider (OpenAI Images, Stability…) would look better at the cost of a second vendor and key.
+2. **Illustrations drawn by Claude as SVG** (D-29, D-46). One vendor and now a consistent style, but people
+   seen up close stay simplified. A raster provider with reusable styles (Recraft) would paint better, at the
+   cost of a second vendor and key; the visual sheet of D-46 could be sent to it as it is.
 3. **No real phone tested.** Everything is tested in Chromium, including a 375px viewport and plain HTTP over
    the LAN IP. Safari on iOS is the main gap.
 4. **Players removed after 2 minutes away from the lobby** (D-18). A phone locked for longer than that must
    rejoin. Lengthen the delay if this proves annoying at real parties.
-5. **Claude never called for real** (D-24). No API key was available: the Claude provider is only tested
-   against a mocked API. The quality of the stories and drawings, the waiting time (one call for the text,
-   then up to 10 drawings, 3 at a time) and the cost per game must be checked on a real game. The default
-   model is the most capable Opus; a faster, cheaper one may be enough (`FABULO_STORY_MODEL`).
+5. **Waiting time of the illustrations.** With Opus 5.5, 80 to 200 s per drawing, the first one being drawn
+   alone (D-46), so 3 to 6 minutes for 3 sections. Sonnet 5.5 now draws them (D-49): its times are shown on
+   `/admin/illustrations` and in the logs, and are still to be noted here.
 
 ## Process
 
@@ -357,3 +357,41 @@ The host picks the theme with the other settings (D-28), and it is stored on the
 Free text would be more playful, but is one more player input to moderate, show to everyone and send to Claude;
 with a list, only known labels reach the prompt. Claude uses it for the title, the tone and the illustrations,
 without adding events. The offline story ignores it: it is the players' texts as they are.
+
+### D-46 One style for every illustration — Applied
+
+Each drawing is a separate call, which used to share nothing with the others. Four things now tie them: a fixed
+house style in the prompt (graphic novel for adults, in gouache); a visual sheet (`Story.artDirection`) written
+with the story, with the palette, the light, the recurring characters and places; the first drawing, made alone
+and sent to the others as `<reference>`; and a texture added by the server when a drawing is shown
+(`renderDrawing`), identical everywhere, offline landscapes included. Drawing the first one alone costs one
+drawing of waiting time. An offline fallback is never the reference. The stored SVG stays as drawn, so the
+texture can change without drawing again.
+
+### D-47 Drawings animated with CSS — Applied
+
+Claude may animate transforms and opacity with CSS, which runs in `<img>` and in the exported file; SMIL stays
+refused (D-25). Measured in Chromium, the paper grain costs nothing next to an animation, while edge filters
+lower the frame rate: the prompt limits them to 3 still groups. Chromium does not pass the reduced motion
+preference on to an SVG shown in `<img>`, so a `<picture>` picks a version without animations, in the app and in
+the export, which doubles the size of the illustrations in the exported file.
+
+### D-48 Hidden page to try illustrations — Applied
+
+`/admin/illustrations` runs the real prompts without a room. It only exists when `FABULO_ADMIN_PASSWORD` is set,
+in development too since the server is open to the local network. The password goes with each request in the
+`Authorization` header and stays in the tab's `sessionStorage`: no cookie, no account, no table, so nothing to
+protect against cross-site requests. Nothing is stored, failures are shown instead of being replaced by an
+offline drawing, and the style can be edited for a try. There is no rate limit on the password: the
+documentation asks for a long random one.
+
+### D-49 A model of their own for the illustrations — Applied
+
+The drawings take nearly all the time and tokens of a story, while its text takes about 15 s and writes the
+visual sheet that keeps the series consistent (D-46). `FABULO_ILLUSTRATION_MODEL` and
+`FABULO_ILLUSTRATION_FAST` only change the drawings. The maintainer compared the models on the admin page and
+chose Sonnet 5.5, now the default (2026-12-21); Opus 5.5 still writes the story and the sheet. The admin page
+picks from a closed list (`ILLUSTRATION_MODELS`, with the prices used for its estimates) and keeps every
+version of a scene to compare them. Fast mode has its own rate limit, zero on an account without access: a
+game then goes on at the usual speed, while the admin page shows the error, as a silent change would spoil the
+comparison. Haiku gets no server-side fallback: the API has none for it.

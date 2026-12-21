@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderStoryHtml } from "./export-html";
+import { renderDrawing } from "./svg";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect/></svg>';
 
@@ -23,8 +24,11 @@ describe("renderStoryHtml", () => {
     expect(html).toContain("Hello &lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; bye");
     expect(html).toContain("&lt;/p&gt;&lt;b&gt;Eve&lt;/b&gt;");
     expect(html).toContain('alt="&quot; onload=&quot;alert(2)"');
+    const dataUri = (svg: string) =>
+      `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+    expect(html).toContain(`<img src="${dataUri(renderDrawing(SVG))}"`);
     expect(html).toContain(
-      `src="data:image/svg+xml;base64,${Buffer.from(SVG).toString("base64")}"`,
+      `<source srcset="${dataUri(renderDrawing(SVG, { still: true }))}" media="(prefers-reduced-motion: reduce)">`,
     );
     expect(html.match(/<img /g)).toHaveLength(1);
     expect(html).toContain("No picture yet");

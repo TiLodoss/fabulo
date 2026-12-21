@@ -307,6 +307,9 @@ export const baseStyles = {
     overflow: "hidden",
     background: "#eef5f0",
   },
+  illustrationPicture: {
+    display: "contents",
+  },
   illustrationImage: {
     display: "block",
     width: "100%",

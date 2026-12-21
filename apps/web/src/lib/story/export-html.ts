@@ -1,3 +1,5 @@
+import { renderDrawing } from "./svg";
+
 export type ExportedStory = {
   title: string;
   sections: Array<{ text: string; author: string; imagePrompt: string; svg: string | null }>;
@@ -12,6 +14,10 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function dataUri(svg: string): string {
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+
 /**
  * One self-contained HTML file that works offline: illustrations are inlined as data URIs in
  * `<img>`, where an SVG cannot run anything, and the page itself allows no script.
@@ -20,7 +26,7 @@ export function renderStoryHtml(story: ExportedStory): string {
   const sections = story.sections
     .map(({ text, author, imagePrompt, svg }) => {
       const image = svg
-        ? `<img src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}" alt="${escapeHtml(imagePrompt)}" width="400" height="300">`
+        ? `<picture><source srcset="${dataUri(renderDrawing(svg, { still: true }))}" media="(prefers-reduced-motion: reduce)"><img src="${dataUri(renderDrawing(svg))}" alt="${escapeHtml(imagePrompt)}" width="400" height="300"></picture>`
         : "";
       return `<section>${image}<p>${escapeHtml(text)}</p><p class="author">${escapeHtml(author)}</p></section>`;
     })

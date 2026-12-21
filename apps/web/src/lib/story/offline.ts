@@ -21,6 +21,7 @@ export function offlineTitle(pieces: StoryPiece[]): string {
 export function offlineStory(pieces: StoryPiece[]): ComposedStory {
   return {
     title: offlineTitle(pieces),
+    artDirection: null,
     sections: pieces.map((piece) => ({ text: piece.text, imagePrompt: OFFLINE_IMAGE_PROMPT })),
   };
 }
@@ -66,6 +67,7 @@ export function offlineIllustration(text: string): string {
 export const offlineProvider: StoryProvider = {
   name: "offline",
   model: null,
+  illustrationModel: null,
   composeStory: async (pieces) => ({
     value: offlineStory(pieces),
     attempts: 0,

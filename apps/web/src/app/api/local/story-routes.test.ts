@@ -21,12 +21,12 @@ vi.mock("@/lib/story/provider", () => ({
   isClaudeConfigured: () => fake.claude,
 }));
 
-function request(method = "GET"): Request {
-  return new Request("http://localhost/api/local", { method });
+function request(method = "GET", query = ""): Request {
+  return new Request(`http://localhost/api/local${query}`, { method });
 }
 
-const getIllustration = (code: string, position = "1") =>
-  illustrationRoute(request(), { params: Promise.resolve({ code, position }) });
+const getIllustration = (code: string, position = "1", query = "") =>
+  illustrationRoute(request("GET", query), { params: Promise.resolve({ code, position }) });
 const getExport = (code: string) => exportRoute(request(), { params: Promise.resolve({ code }) });
 const postRetry = (code: string) =>
   retryRoute(request("POST"), { params: Promise.resolve({ code }) });
@@ -64,7 +64,12 @@ describe("GET /rooms/:code/illustrations/:position", () => {
     );
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("cache-control")).toMatch(/^private/);
-    expect(await response.text()).toMatch(/^<svg /);
+    const svg = await response.text();
+    expect(svg).toMatch(/^<svg /);
+    expect(svg).not.toContain("animation:none");
+
+    const still = await getIllustration(host.roomCode, "1", "?v=1&still=1");
+    expect(await still.text()).toContain("animation:none");
   });
 
   it.each(["0", "2", "x", "1.5"])("answers 404 for the position %j", async (position) => {

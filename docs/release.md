@@ -21,6 +21,9 @@ Set in `fabulo.env` next to the compose file (start from `.env.example`, `chmod 
 | `LOCAL_MODE_TOKEN_SECRET`        | Yes, production | None: the container refuses to start      | Yes    |
 | `ANTHROPIC_API_KEY`              | No              | Unset: the story is generated offline     | Yes    |
 | `FABULO_STORY_MODEL`             | No              | `claude-opus-5-5`                         | No     |
+| `FABULO_ILLUSTRATION_MODEL`      | No              | `claude-sonnet-5-5`                       | No     |
+| `FABULO_ILLUSTRATION_FAST`       | No              | `false`                                   | No     |
+| `FABULO_ADMIN_PASSWORD`          | No              | Unset: `/admin/illustrations` is a 404    | Yes    |
 | `LOCAL_MODE_SECURE_COOKIES`      | No              | `true` in production                      | No     |
 | `LOCAL_MODE_SESSION_TTL_MINUTES` | No              | `180`                                     | No     |
 | `LOCAL_MODE_ROOM_TTL_MINUTES`    | No              | `240`                                     | No     |
@@ -32,6 +35,8 @@ Set in `fabulo.env` next to the compose file (start from `.env.example`, `chmod 
   Changing it signs every player out.
 - `LOCAL_MODE_SECURE_COOKIES=false` is needed when players reach the server over plain HTTP on the local
   network (`http://192.168.x.x:3000`); keep the default behind HTTPS.
+- `FABULO_ADMIN_PASSWORD` opens `/admin/illustrations`, which spends the credits of the API key: a long
+  random value, or nothing on a server that does not need the page. Attempts are not rate limited.
 - `APP_VERSION` is reported by `/api/health`; do not set it by hand.
 
 On GitHub, nothing to create but the environments: the workflows only use the automatic `GITHUB_TOKEN`.

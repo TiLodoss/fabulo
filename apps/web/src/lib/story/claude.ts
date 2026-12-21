@@ -1,8 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { describeModel, type IllustrationModel } from "./models";
 import {
   buildIllustrationPrompt,
+  buildIllustrationSystemPrompt,
   buildStoryPrompt,
-  ILLUSTRATION_SYSTEM_PROMPT,
   STORY_SYSTEM_PROMPT,
 } from "./prompts";
 import { extractSvg } from "./svg";
@@ -15,6 +16,8 @@ import {
 } from "./types";
 
 export const DEFAULT_STORY_MODEL = "claude-opus-5-5";
+/** Chosen after comparing the models on the admin page. */
+export const DEFAULT_ILLUSTRATION_MODEL = "claude-sonnet-5-5";
 
 /** Attempts per call, transport errors and invalid outputs included. The SDK does not retry. */
 export const MAX_ATTEMPTS = 3;
@@ -23,7 +26,11 @@ const MAX_RETRY_DELAY_MS = 10_000;
 
 type Options = {
   apiKey: string;
+  /** Writes the story and its visual sheet. */
   model?: string;
+  /** Draws the illustrations. */
+  illustrationModel?: string;
+  fastIllustrations?: boolean;
   /** Per attempt. */
   timeoutMs?: { story: number; illustration: number };
   /** For tests. */
@@ -43,6 +50,7 @@ const STORY_SCHEMA = {
   type: "object",
   properties: {
     title: { type: "string" },
+    artDirection: { type: "string" },
     sections: {
       type: "array",
       items: {
@@ -53,7 +61,7 @@ const STORY_SCHEMA = {
       },
     },
   },
-  required: ["title", "sections"],
+  required: ["title", "artDirection", "sections"],
   additionalProperties: false,
 };
 
@@ -89,19 +97,23 @@ export function parseStory(text: string, pieceCount: number): ComposedStory | nu
     return null;
   }
 
-  const { title, sections } = (value ?? {}) as { title?: unknown; sections?: unknown };
+  const { title, artDirection, sections } = (value ?? {}) as Record<string, unknown>;
 
   if (
     !isText(title, 120) ||
+    !isText(artDirection, 5_000) ||
     !Array.isArray(sections) ||
     sections.length !== pieceCount ||
-    !sections.every((section) => isText(section?.text, 2_000) && isText(section?.imagePrompt, 500))
+    !sections.every(
+      (section) => isText(section?.text, 2_000) && isText(section?.imagePrompt, 1_000),
+    )
   ) {
     return null;
   }
 
   return {
     title: title.trim(),
+    artDirection: artDirection.trim(),
     sections: sections.map(({ text: sectionText, imagePrompt }) => ({
       text: sectionText.trim(),
       imagePrompt: imagePrompt.trim(),
@@ -111,18 +123,33 @@ export function parseStory(text: string, pieceCount: number): ComposedStory | nu
 
 export function createClaudeProvider(options: Options): StoryProvider {
   const model = options.model || DEFAULT_STORY_MODEL;
-  const timeoutMs = options.timeoutMs ?? { story: 90_000, illustration: 120_000 };
+  const illustrationModel: IllustrationModel = {
+    id: options.illustrationModel || DEFAULT_ILLUSTRATION_MODEL,
+    fast: options.fastIllustrations ?? false,
+  };
+  const timeoutMs = options.timeoutMs ?? { story: 90_000, illustration: 300_000 };
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const client = new Anthropic({ apiKey: options.apiKey, maxRetries: 0, fetch: options.fetch });
 
   /** One call, with up to MAX_ATTEMPTS attempts. A refusal is final: retrying would not help. */
   async function generate<T>(
-    request: { system: string; prompt: string; effort: "low" | "medium"; json: boolean },
+    request: {
+      model: IllustrationModel;
+      /** Goes on at the usual speed when fast mode is rate limited. */
+      canSlowDown?: boolean;
+      system: string;
+      prompt: string;
+      effort: "low" | "medium";
+      /** Thinking included. */
+      maxTokens: number;
+      json: boolean;
+    },
     timeout: number,
     parse: (text: string) => T | null,
   ): Promise<Generated<T>> {
     let inputTokens = 0;
     let outputTokens = 0;
+    let { fast } = request.model;
 
     for (let attempt = 1; ; attempt += 1) {
       let code: GenerationErrorCode = "INVALID_OUTPUT";
@@ -131,17 +158,21 @@ export function createClaudeProvider(options: Options): StoryProvider {
       try {
         const message = await client.beta.messages.create(
           {
-            model,
-            max_tokens: 16_000,
+            model: request.model.id,
+            ...(fast && { speed: "fast" as const }),
+            max_tokens: request.maxTokens,
             system: request.system,
             messages: [{ role: "user", content: request.prompt }],
             output_config: {
               effort: request.effort,
               ...(request.json && { format: { type: "json_schema", schema: STORY_SCHEMA } }),
             },
-            // A policy decline is retried server-side on the model Anthropic recommends.
-            betas: ["server-side-fallback-2026-07-01"],
-            fallbacks: "default",
+            // A policy decline is retried server-side on the model Anthropic recommends, except on
+            // Haiku, which has none.
+            ...(!request.model.id.startsWith("claude-haiku") && {
+              betas: ["server-side-fallback-2026-07-01"],
+              fallbacks: "default" as const,
+            }),
           },
           { timeout },
         );
@@ -166,6 +197,11 @@ export function createClaudeProvider(options: Options): StoryProvider {
         }
         code = toErrorCode(error);
         delay = retryAfterMs(error) ?? delay;
+        // Fast mode has its own rate limit, which is zero for accounts without access to it.
+        if (code === "RATE_LIMITED" && fast && request.canSlowDown) {
+          fast = false;
+          delay = 0;
+        }
       }
 
       if (!RETRYABLE.includes(code) || attempt >= MAX_ATTEMPTS) {
@@ -178,23 +214,30 @@ export function createClaudeProvider(options: Options): StoryProvider {
   return {
     name: "claude",
     model,
+    illustrationModel: describeModel(illustrationModel),
     composeStory: (pieces, theme) =>
       generate(
         {
+          model: { id: model, fast: false },
           system: STORY_SYSTEM_PROMPT,
           prompt: buildStoryPrompt(pieces, theme),
           effort: "low",
+          maxTokens: 16_000,
           json: true,
         },
         timeoutMs.story,
         (text) => parseStory(text, pieces.length),
       ),
-    drawIllustration: (section) =>
+    drawIllustration: (section, context) =>
       generate(
         {
-          system: ILLUSTRATION_SYSTEM_PROMPT,
-          prompt: buildIllustrationPrompt(section),
+          model: context?.model ?? illustrationModel,
+          // A try on the admin page compares the models: it must not change speed silently.
+          canSlowDown: !context?.model,
+          system: buildIllustrationSystemPrompt(context?.style),
+          prompt: buildIllustrationPrompt(section, context),
           effort: "medium",
+          maxTokens: 40_000,
           json: false,
         },
         timeoutMs.illustration,
