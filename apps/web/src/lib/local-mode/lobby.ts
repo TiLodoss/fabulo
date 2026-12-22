@@ -32,6 +32,8 @@ export type GameSettings = {
   votingSeconds?: number;
   /** Null for a story without a theme. */
   storyTheme?: StoryTheme | null;
+  /** A key of STORY_HOOKS[storyTheme], or null for a story without a hook. */
+  storyHook?: string | null;
 };
 
 /** The only definition of "can this lobby start", used by both the room state and the start. */

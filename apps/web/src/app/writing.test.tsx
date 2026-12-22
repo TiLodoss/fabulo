@@ -22,13 +22,19 @@ const round: RoundState = {
 
 const saved = vi.fn();
 
-function renderEditor(props: { remainingMs: number; isPaused?: boolean; storyTheme?: StoryTheme }) {
+function renderEditor(props: {
+  remainingMs: number;
+  isPaused?: boolean;
+  storyTheme?: StoryTheme;
+  storyHook?: string;
+}) {
   const element = (next: typeof props) => (
     <Providers>
       <WritingPhase
         roomCode="AB23CD"
         story={[]}
         storyTheme={next.storyTheme ?? null}
+        storyHook={next.storyHook ?? null}
         round={{ ...round, isPaused: next.isPaused ?? false }}
         remainingMs={next.remainingMs}
       />
@@ -72,6 +78,22 @@ describe("writing", () => {
 
     update({ remainingMs: 60_000 });
     expect(screen.queryByText(/^Thème/)).not.toBeInTheDocument();
+  });
+
+  it("shows the hook under the theme, and invites the first writers to start from it", () => {
+    const update = renderEditor({
+      remainingMs: 60_000,
+      storyTheme: "christmas",
+      storyHook: "sick-reindeer",
+    });
+    expect(screen.getByText("Thème de l’histoire : Noël")).toBeInTheDocument();
+    expect(screen.getByText("Accroche : Rudolphe est malade le soir de Noël")).toBeInTheDocument();
+    expect(screen.getByText(/Pars de l’accroche, ou emmène-la ailleurs\.$/)).toBeInTheDocument();
+
+    // A hook of another theme, or one removed since, is not shown.
+    update({ remainingMs: 60_000, storyTheme: "comedy", storyHook: "sick-reindeer" });
+    expect(screen.queryByText(/^Accroche/)).not.toBeInTheDocument();
+    expect(screen.getByText("C’est toi qui écris le début de l’histoire.")).toBeInTheDocument();
   });
 
   it("saves the draft at once when the deadline comes", async () => {

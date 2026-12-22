@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { STORY_HOOKS } from "@/lib/story/hooks";
 import { isLoopback } from "./lobby";
 import { LocalModeClient } from "./local-mode-client";
 import { Providers } from "./providers";
@@ -117,7 +118,66 @@ describe("lobby", () => {
         writingSeconds: 120,
         votingSeconds: 60,
         storyTheme: "christmas",
+        storyHook: null,
       }),
+    );
+  });
+
+  it("offers hooks once a theme is chosen, draws others, and starts with the chosen one", async () => {
+    const host = { ...player, role: "HOST" };
+    getSession.mockImplementation(() => Response.json({ roomCode: "AB23CD", player: host }));
+    getRoom.mockImplementation(() => Response.json({ ...room, canStart: true, players: [host] }));
+    startGame.mockImplementation(() => Response.json({ error: "Nope." }, { status: 500 }));
+    const labels = Object.values(STORY_HOOKS.christmas);
+    const shownHooks = () =>
+      within(screen.getByRole("group", { name: "Accroche" }))
+        .getAllByRole("radio")
+        .map((radio) => radio.parentElement!.textContent!)
+        .filter((label) => label !== "Aucune");
+
+    renderClient();
+    const start = await screen.findByRole("button", { name: "Commencer la partie" });
+    expect(screen.queryByRole("group", { name: "Accroche" })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Thème de l’histoire"), {
+      target: { value: "christmas" },
+    });
+    expect(screen.getByRole("radio", { name: "Aucune" })).toBeChecked();
+    const firstDraw = shownHooks();
+    expect(firstDraw).toHaveLength(3);
+    expect(labels).toEqual(expect.arrayContaining(firstDraw));
+
+    const chosen = firstDraw[1]!;
+    fireEvent.click(screen.getByRole("radio", { name: chosen }));
+    fireEvent.click(screen.getByRole("button", { name: "D’autres idées" }));
+    const secondDraw = shownHooks();
+    expect(secondDraw[0]).toBe(chosen);
+    expect(secondDraw).toContain(labels.find((label) => !firstDraw.includes(label)));
+    expect(screen.getByRole("radio", { name: chosen })).toBeChecked();
+
+    await waitFor(() => expect(start).toBeEnabled());
+    fireEvent.click(start);
+    const key = Object.keys(STORY_HOOKS.christmas).find(
+      (hook) => STORY_HOOKS.christmas[hook] === chosen,
+    );
+    await waitFor(() =>
+      expect(startGame).toHaveBeenLastCalledWith(
+        expect.objectContaining({ storyTheme: "christmas", storyHook: key }),
+      ),
+    );
+
+    // Another theme has other hooks: none is chosen.
+    fireEvent.change(screen.getByLabelText("Thème de l’histoire"), { target: { value: "comedy" } });
+    expect(screen.getByRole("radio", { name: "Aucune" })).toBeChecked();
+    expect(Object.values(STORY_HOOKS.comedy)).toEqual(expect.arrayContaining(shownHooks()));
+    fireEvent.change(screen.getByLabelText("Thème de l’histoire"), { target: { value: "" } });
+    expect(screen.queryByRole("group", { name: "Accroche" })).not.toBeInTheDocument();
+    await waitFor(() => expect(start).toBeEnabled());
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(startGame).toHaveBeenLastCalledWith(
+        expect.objectContaining({ storyTheme: null, storyHook: null }),
+      ),
     );
   });
 

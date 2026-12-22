@@ -167,8 +167,8 @@ FABULO_ILLUSTRATION_MODEL="claude-opus-5-5"
 FABULO_ILLUSTRATION_FAST="true"
 ```
 
-With a key, once a game ends, the server sends Anthropic the winning texts and the theme chosen by the
-host, if any (never usernames, nor the texts that lost): one request composes the title and smooths the
+With a key, once a game ends, the server sends Anthropic the winning texts, and the theme and the hook chosen by
+the host, if any (never usernames, nor the texts that lost): one request composes the title and smooths the
 sections for continuity, and writes a visual sheet (palette, light, characters, places). Then one request per
 section draws an SVG illustration, in a style shared by every game: a graphic novel painted in gouache. The
 first one is drawn alone and given to the others as their reference, so that the series looks alike. Drawings
@@ -511,7 +511,9 @@ These endpoints require the session cookie of the room. They share the errors
 `ready` takes `{ "ready": true }` or `{ "ready": false }`. `start` takes optional settings:
 `{ "roundCount": 3, "writingSeconds": 120, "votingSeconds": 60 }` (1 to 10, 30 to 600 and 15 to 300;
 defaults shown) and `storyTheme`, one of the keys of `apps/web/src/lib/story/themes.ts`, such as `"christmas"`
-(`null`, the default, for no theme), or `400 INVALID_BODY`. The other `POST` endpoints take no body.
+(`null`, the default, for no theme), and `storyHook`, one of the keys of that theme's hooks in
+`apps/web/src/lib/story/hooks.ts`, such as `"stolen-sack"` (`null`, the default, for no hook; there is none without
+a theme), or `400 INVALID_BODY`. The other `POST` endpoints take no body.
 The state is:
 
 ```json
@@ -576,6 +578,7 @@ The `game` part of the state, here during a vote:
 {
   "roundCount": 3,
   "storyTheme": "christmas",
+  "storyHook": "stolen-sack",
   "story": [{ "roundNumber": 1, "text": "Once upon a time", "author": "Nova" }],
   "round": {
     "number": 2,
@@ -724,6 +727,8 @@ Important decisions and open questions are recorded in [`docs/decisions.md`](./d
 | 08     | Christmas Theme (Temporary)       | ✅ Done   |
 | 09     | QR Code to Join a Room            | ✅ Done   |
 | 10     | Story Theme Chosen by the Host    | ✅ Done   |
+| 11     | Gouache Illustrations, Test Page  | ✅ Done   |
+| 12     | Story Hooks for Each Theme        | ✅ Done   |
 
 ---
 

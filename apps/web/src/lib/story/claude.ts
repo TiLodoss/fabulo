@@ -215,12 +215,12 @@ export function createClaudeProvider(options: Options): StoryProvider {
     name: "claude",
     model,
     illustrationModel: describeModel(illustrationModel),
-    composeStory: (pieces, theme) =>
+    composeStory: (pieces, theme, hook) =>
       generate(
         {
           model: { id: model, fast: false },
           system: STORY_SYSTEM_PROMPT,
-          prompt: buildStoryPrompt(pieces, theme),
+          prompt: buildStoryPrompt(pieces, theme, hook),
           effort: "low",
           maxTokens: 16_000,
           json: true,

@@ -190,6 +190,39 @@ export const baseStyles = {
     padding: "0 0.35rem",
     fontWeight: 700,
   },
+  hooks: {
+    display: "grid",
+    gap: "0.5rem",
+    margin: 0,
+    padding: 0,
+    border: "none",
+  },
+  // Looks like the labels of the other settings.
+  hookLegend: {
+    padding: 0,
+    marginBottom: "0.35rem",
+    fontSize: "0.95rem",
+  },
+  hookOption: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: "0.6rem",
+    padding: "0.55rem 0.75rem",
+    border: "1px solid #d4e3dc",
+    borderRadius: "0.7rem",
+    background: "#fbfffd",
+    cursor: "pointer",
+  },
+  // The whole border, never its colour alone: React warns when a longhand replaces the shorthand.
+  chosenHook: {
+    border: "1px solid #19744f",
+    boxShadow: "0 0 0 1px #19744f",
+  },
+  hookRadio: {
+    flexShrink: 0,
+    margin: 0,
+    accentColor: "#19744f",
+  },
   roundHeader: {
     position: "sticky",
     top: 0,
@@ -221,6 +254,13 @@ export const baseStyles = {
     background: "#fff1c9",
     border: "1px solid #e0b43a",
     fontWeight: 700,
+  },
+  bannerText: {
+    margin: 0,
+  },
+  bannerHook: {
+    margin: "0.3rem 0 0",
+    fontWeight: 500,
   },
   sectionTitle: {
     margin: "0 0 0.5rem",

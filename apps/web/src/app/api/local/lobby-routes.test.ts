@@ -113,7 +113,52 @@ describe("POST /rooms/:code/start", () => {
 
     const response = await call(startRoute, roomCode, body);
 
-    expect((await response.json()).game.storyTheme).toBeNull();
+    expect((await response.json()).game).toMatchObject({ storyTheme: null, storyHook: null });
+  });
+
+  it("gives the hook of the theme to every player", async () => {
+    const { roomCode, host, guest } = await createReadyLobby();
+    signIn(host.token);
+
+    const response = await call(
+      startRoute,
+      roomCode,
+      '{"storyTheme":"christmas","storyHook":"stolen-sack"}',
+    );
+
+    expect(await response.json()).toMatchObject({
+      game: { storyTheme: "christmas", storyHook: "stolen-sack" },
+    });
+    signIn(guest.token);
+    const state = await (await call(stateRoute, roomCode)).json();
+    expect(state.game.storyHook).toBe("stolen-sack");
+  });
+
+  it("has no hook with a theme alone", async () => {
+    const { roomCode, host } = await createReadyLobby();
+    signIn(host.token);
+
+    const response = await call(startRoute, roomCode, '{"storyTheme":"comedy","storyHook":null}');
+
+    expect((await response.json()).game).toMatchObject({ storyTheme: "comedy", storyHook: null });
+  });
+
+  it.each([
+    '{"storyTheme":"christmas","storyHook":"unknown"}',
+    '{"storyTheme":"christmas","storyHook":"pigeon-mayor"}',
+    '{"storyTheme":"christmas","storyHook":"toString"}',
+    '{"storyTheme":"christmas","storyHook":""}',
+    '{"storyTheme":"christmas","storyHook":1}',
+    '{"storyTheme":"christmas","storyHook":["stolen-sack"]}',
+    '{"storyHook":"stolen-sack"}',
+    '{"storyTheme":null,"storyHook":"stolen-sack"}',
+  ])("refuses %s and stays in the lobby", async (body) => {
+    const { roomCode, host } = await createReadyLobby();
+    signIn(host.token);
+
+    await expectError(await call(startRoute, roomCode, body), 400, "INVALID_BODY");
+
+    expect(await (await call(stateRoute, roomCode)).json()).toMatchObject({ status: "OPEN" });
   });
 
   it.each(['"unknown"', '"toString"', '""', "1", '["christmas"]'])(

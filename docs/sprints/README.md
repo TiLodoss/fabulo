@@ -27,6 +27,7 @@ This folder contains the implementation sprints for the Fabulo monorepo.
 9. Sprint 09 - QR Code to Join a Room
 10. Sprint 10 - Story Theme Chosen by the Host
 11. Sprint 11 - Consistent Gouache Illustrations and Test Page
+12. Sprint 12 - Story Hooks for Each Theme
 
 ### Phase 2 — Broadcast Mode (future)
 
