@@ -10,10 +10,12 @@ that every player sees while writing and that Claude knows when it composes the 
 - A closed list of 4 hooks for each theme of sprint 10, written in French, kept with the themes.
 - In the game settings, once a theme is chosen: 3 hooks drawn at random, "Aucune" (no hook) chosen by default,
   and a button to draw others.
+- Every hook of every theme, folded under the players' ready button, so that they can suggest one to the host
+  aloud without looking at the host's screen.
 - Hook shown to every player in every writing phase, under the theme.
 - Hook given to Claude when it composes the final story.
 
-Out of scope: free-text hooks, hooks without a theme ("Libre"), a vote on the hook, changing it once the game has
+Out of scope: showing the players what the host is choosing before the start, free-text hooks, hooks without a theme ("Libre"), a vote on the hook, changing it once the game has
 started, showing it on the final story or in the exported file, the admin page (it keeps the theme only), the
 offline story (it uses the winning pieces as they are).
 
@@ -38,6 +40,7 @@ reworded without touching the database.
 
 - As a host, I want hook ideas for the theme I chose so that the players do not start from a blank page.
 - As a host, I want other ideas when none of those shown suits the group.
+- As a player, I want to read the possible hooks in the lobby, to suggest one without sharing a screen.
 - As a player, I want to see the hook while I write.
 - As a host, I want to keep playing with a theme and without a hook.
 
@@ -61,6 +64,8 @@ reworded without touching the database.
   a "D’autres idées" button. Changing the theme draws again and goes back to "Aucune".
 - Show the hook under the theme, above the text being written; in the first round, invite the players to start
   from it.
+- For the players: "Voir les accroches possibles", folded, listing every theme with its hooks. Nothing to
+  choose, nothing sent to the server.
 - Christmas theme: the same look as the other fields of the card.
 
 4. Story Generation
@@ -74,6 +79,7 @@ reworded without touching the database.
 - Before any theme is chosen, no hook is shown; once one is, "Aucune" is chosen and 3 hooks of that theme are
   offered.
 - "D’autres idées" shows at least one hook that was not shown, and keeps the chosen one.
+- In the lobby, every player but the host can unfold every hook of every theme.
 - The chosen hook is visible to every player in every writing phase, and survives a page reload.
 - An unknown hook, a hook of another theme, or a hook without a theme is refused and the room stays in the lobby.
 - The hook reaches the story provider; the players' texts stay data, never instructions.
@@ -102,7 +108,7 @@ reworded without touching the database.
 
 - Unit and integration: the list (4 hooks per theme, unique labels), accepted and refused hooks, the draws, the
   game state with and without a hook, the prompt, the provider call, the radio group and its draws in the lobby,
-  the hook in the writing phase.
+  the list of the players, the hook in the writing phase.
 - E2E: the host picks a theme and a hook; every player sees it, including after a reload.
 - Migration applied to a copy of a database that has rooms.
 

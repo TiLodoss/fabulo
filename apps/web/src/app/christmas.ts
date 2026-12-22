@@ -138,6 +138,9 @@ export const christmasStyles = {
   hookOption: { border: LINE, borderRadius: RADIUS, background: FIELD, fontSize: "1.05rem" },
   chosenHook: { border: `1px solid ${GREEN}`, boxShadow: `0 0 0 1px ${GREEN}` },
   hookRadio: { accentColor: GREEN },
+  hookCatalog: { border: LINE, borderRadius: RADIUS, padding: "0.75rem 1rem" },
+  hookSummary: { fontWeight: 600 },
+  hookCatalogList: { fontSize: "1.05rem" },
   // Kept inside the golden lines of the card.
   roundHeader: {
     margin: "-0.6rem 0 0",

@@ -218,6 +218,28 @@ export const baseStyles = {
     border: "1px solid #19744f",
     boxShadow: "0 0 0 1px #19744f",
   },
+  // Folded under the ready button of the players.
+  // A grid on <details> itself would keep a gap under it once folded.
+  hookCatalog: {
+    padding: "0.75rem",
+    border: "1px solid #d4e3dc",
+    borderRadius: "0.7rem",
+  },
+  hookSummary: {
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  hookCatalogBody: {
+    display: "grid",
+    gap: "0.75rem",
+    marginTop: "0.75rem",
+  },
+  hookCatalogList: {
+    display: "grid",
+    gap: "0.3rem",
+    margin: 0,
+    paddingLeft: "1.2rem",
+  },
   hookRadio: {
     flexShrink: 0,
     margin: 0,

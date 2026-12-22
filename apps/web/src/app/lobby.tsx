@@ -274,6 +274,34 @@ function PlayerControls({ session, room }: { session: LocalSession; room: LocalR
       >
         {isReady ? "Je ne suis plus prêt" : "Je suis prêt"}
       </Button>
+      <HookCatalog />
     </>
+  );
+}
+
+/**
+ * Every hook of every theme, folded: the players can suggest one to the host aloud, without looking at the
+ * host's screen. Which one the host chooses is only known when the game starts.
+ */
+function HookCatalog() {
+  return (
+    <details style={styles.hookCatalog}>
+      <summary style={styles.hookSummary}>Voir les accroches possibles</summary>
+      <div style={styles.hookCatalogBody}>
+        <p style={styles.caption}>
+          L’hôte choisit le thème et l’accroche&nbsp;: dis-lui laquelle te tente.
+        </p>
+        {(Object.keys(STORY_THEMES) as StoryTheme[]).map((theme) => (
+          <section key={theme} aria-label={STORY_THEMES[theme]}>
+            <h2 style={styles.sectionTitle}>{STORY_THEMES[theme]}</h2>
+            <ul style={styles.hookCatalogList}>
+              {Object.values(STORY_HOOKS[theme]).map((hook) => (
+                <li key={hook}>{hook}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </details>
   );
 }

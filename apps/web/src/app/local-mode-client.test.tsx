@@ -181,6 +181,31 @@ describe("lobby", () => {
     );
   });
 
+  it("lets the players read every hook, folded, but not the host", async () => {
+    renderClient();
+    const summary = await screen.findByText("Voir les accroches possibles");
+    const catalog = summary.closest("details")!;
+    expect(catalog).not.toHaveAttribute("open");
+
+    fireEvent.click(summary);
+    expect(catalog).toHaveAttribute("open");
+    const christmas = within(catalog).getByRole("region", { name: "Noël" });
+    expect(
+      within(christmas)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(Object.values(STORY_HOOKS.christmas));
+    expect(within(catalog).getAllByRole("listitem")).toHaveLength(32);
+
+    cleanup();
+    const host = { ...player, role: "HOST" };
+    getSession.mockImplementation(() => Response.json({ roomCode: "AB23CD", player: host }));
+    getRoom.mockImplementation(() => Response.json({ ...room, players: [host] }));
+    renderClient();
+    await screen.findByRole("button", { name: "Commencer la partie" });
+    expect(screen.queryByText("Voir les accroches possibles")).not.toBeInTheDocument();
+  });
+
   it("shows the player ready at once, and goes back if the server refuses", async () => {
     let answer: (response: Response) => void = () => {};
     setReady.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
