@@ -231,13 +231,17 @@ export const baseStyles = {
   },
   hookCatalogBody: {
     display: "grid",
-    gap: "0.75rem",
+    gap: "0.5rem",
     marginTop: "0.75rem",
+  },
+  hookThemeSummary: {
+    fontWeight: 600,
+    cursor: "pointer",
   },
   hookCatalogList: {
     display: "grid",
     gap: "0.3rem",
-    margin: 0,
+    margin: "0.4rem 0 0.25rem",
     paddingLeft: "1.2rem",
   },
   hookRadio: {

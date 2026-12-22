@@ -291,15 +291,16 @@ function HookCatalog() {
         <p style={styles.caption}>
           L’hôte choisit le thème et l’accroche&nbsp;: dis-lui laquelle te tente.
         </p>
+        {/* Only the names of the themes: each one unfolds on its own. */}
         {(Object.keys(STORY_THEMES) as StoryTheme[]).map((theme) => (
-          <section key={theme} aria-label={STORY_THEMES[theme]}>
-            <h2 style={styles.sectionTitle}>{STORY_THEMES[theme]}</h2>
+          <details key={theme}>
+            <summary style={styles.hookThemeSummary}>{STORY_THEMES[theme]}</summary>
             <ul style={styles.hookCatalogList}>
               {Object.values(STORY_HOOKS[theme]).map((hook) => (
                 <li key={hook}>{hook}</li>
               ))}
             </ul>
-          </section>
+          </details>
         ))}
       </div>
     </details>

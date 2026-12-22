@@ -64,8 +64,8 @@ reworded without touching the database.
   a "D’autres idées" button. Changing the theme draws again and goes back to "Aucune".
 - Show the hook under the theme, above the text being written; in the first round, invite the players to start
   from it.
-- For the players: "Voir les accroches possibles", folded, listing every theme with its hooks. Nothing to
-  choose, nothing sent to the server.
+- For the players: "Voir les accroches possibles", folded, listing the names of the themes, each one unfolding
+  on its own to show its hooks. Nothing to choose, nothing sent to the server.
 - Christmas theme: the same look as the other fields of the card.
 
 4. Story Generation

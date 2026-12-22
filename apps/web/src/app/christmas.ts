@@ -140,6 +140,7 @@ export const christmasStyles = {
   hookRadio: { accentColor: GREEN },
   hookCatalog: { border: LINE, borderRadius: RADIUS, padding: "0.75rem 1rem" },
   hookSummary: { fontWeight: 600 },
+  hookThemeSummary: { color: WINE, fontSize: "1.15rem" },
   hookCatalogList: { fontSize: "1.05rem" },
   // Kept inside the golden lines of the card.
   roundHeader: {

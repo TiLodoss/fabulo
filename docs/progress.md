@@ -75,8 +75,8 @@ sont dans [`questions.md`](./questions.md), les décisions dans [`decisions.md`]
 - Branche `feature/sprint-12-story-hooks`. 4 accroches par thème; dans les réglages, 3 tirées au hasard une fois
   le thème choisi, « Aucune » par défaut et un bouton « D’autres idées ». L’accroche s’affiche sous le thème
   pendant l’écriture et part à Claude dans une balise `<hook>`.
-- Dans la salle d’attente, les joueurs peuvent déplier « Voir les accroches possibles » : toutes les accroches
-  de tous les thèmes, en lecture seule, pour en suggérer une à l’hôte. Le choix de l’hôte n’est pas partagé avant
+- Dans la salle d’attente, les joueurs peuvent déplier « Voir les accroches possibles » : les noms des thèmes,
+  chacun dépliable pour lire ses accroches, en lecture seule, pour en suggérer une à l’hôte. Le choix de l’hôte n’est pas partagé avant
   le lancement.
 - Migration : une colonne facultative sur `Room`, essayée sur une copie de base contenant une partie. Avec
   `yarn dev`, lancer `yarn db:generate` et `yarn db:migrate:dev` une fois.

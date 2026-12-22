@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STORY_HOOKS } from "@/lib/story/hooks";
+import { STORY_THEMES } from "@/lib/story/themes";
 import { isLoopback } from "./lobby";
 import { LocalModeClient } from "./local-mode-client";
 import { Providers } from "./providers";
@@ -189,13 +190,22 @@ describe("lobby", () => {
 
     fireEvent.click(summary);
     expect(catalog).toHaveAttribute("open");
-    const christmas = within(catalog).getByRole("region", { name: "Noël" });
+    // Only the names of the themes, each one folded.
+    const themes = [...catalog.querySelectorAll("details")];
+    expect(themes.map((theme) => theme.querySelector("summary")!.textContent)).toEqual(
+      Object.values(STORY_THEMES),
+    );
+    expect(themes.every((theme) => !theme.hasAttribute("open"))).toBe(true);
+
+    fireEvent.click(within(catalog).getByText("Noël"));
+    const christmas = themes[0]!;
+    expect(christmas).toHaveAttribute("open");
+    expect(themes.filter((theme) => theme.hasAttribute("open"))).toHaveLength(1);
     expect(
       within(christmas)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(Object.values(STORY_HOOKS.christmas));
-    expect(within(catalog).getAllByRole("listitem")).toHaveLength(32);
 
     cleanup();
     const host = { ...player, role: "HOST" };
