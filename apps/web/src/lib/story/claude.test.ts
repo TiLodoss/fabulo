@@ -100,6 +100,17 @@ describe("composeStory", () => {
     await provider.composeStory(pieces, "horror");
 
     expect(JSON.stringify(requests[0]!["messages"])).toContain("<theme>Histoire de peur</theme>");
+    expect(JSON.stringify(requests[0]!["messages"])).not.toContain("<hook>");
+  });
+
+  it("sends the hook", async () => {
+    const { provider, requests } = setup(message(JSON.stringify(story)));
+
+    await provider.composeStory(pieces, "horror", "extra-room");
+
+    expect(JSON.stringify(requests[0]!["messages"])).toContain(
+      "<hook>Depuis hier, la maison de grand-mère a une pièce de plus</hook>",
+    );
   });
 
   it("does not retry a refusal", async () => {

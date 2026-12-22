@@ -397,3 +397,13 @@ picks from a closed list (`ILLUSTRATION_MODELS`, with the prices used for its es
 version of a scene to compare them. Fast mode has its own rate limit, zero on an account without access: a
 game then goes on at the usual speed, while the admin page shows the error, as a silent change would spoil the
 comparison. Haiku gets no server-side fallback: the API has none for it.
+
+### D-50 Story hooks from a closed list — Applied
+
+Once the host has chosen a theme (D-45), the lobby offers hooks: opening situations that every player sees while
+writing. As for the themes, they come from a fixed list, 4 per theme, and the room stores a key; free text would
+again be a player input to moderate and to send to Claude. The lobby shows 3 at a time, drawn in the browser, with
+a button that draws again, those not shown first, and keeps the chosen one: the lists can grow without crowding
+the screen. No hook is chosen by default, and there is none without a theme. Claude gets the label in a `<hook>`
+tag, as a starting point the pieces may leave, never as events to add. An unknown key, after an update, is
+dropped from the state and the prompt, and the game goes on without it.

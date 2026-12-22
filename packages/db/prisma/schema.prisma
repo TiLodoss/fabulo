@@ -47,6 +47,8 @@ model Room {
   votingSeconds  Int            @default(60)
   // A key of STORY_THEMES (apps/web/src/lib/story/themes.ts). Null without a theme.
   storyTheme     String?
+  // A key of STORY_HOOKS[storyTheme] (apps/web/src/lib/story/hooks.ts). Null without a hook.
+  storyHook      String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   players        Player[]

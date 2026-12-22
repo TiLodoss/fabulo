@@ -130,17 +130,38 @@ describe("offline generation", () => {
     ]);
   });
 
-  it.each(["mystery", null] as const)("gives the theme %s to the provider", async (storyTheme) => {
+  it.each([
+    ["mystery", null],
+    ["mystery", "night-train"],
+    [null, null],
+  ] as const)(
+    "gives the theme %s and the hook %s to the provider",
+    async (storyTheme, storyHook) => {
+      useFakeClaude();
+      const composeStory = vi.spyOn(fake.provider, "composeStory");
+      const { host } = await createGame(1, { roundCount: 1, storyTheme, storyHook });
+      await saveSubmission(host, { roundNumber: 1, text: "Who did it?", final: true });
+      await controlRound(host, { action: "skip", roundNumber: 1, phase: "WRITING" });
+      await controlRound(host, { action: "skip", roundNumber: 1, phase: "RESULTS" });
+
+      expect(await generate(host)).toMatchObject({ status: "READY", title: "The composed story" });
+      expect(composeStory).toHaveBeenCalledTimes(1);
+      expect(composeStory).toHaveBeenCalledWith(expect.any(Array), storyTheme, storyHook);
+    },
+  );
+
+  it("drops a hook that no longer exists", async () => {
     useFakeClaude();
     const composeStory = vi.spyOn(fake.provider, "composeStory");
-    const { host } = await createGame(1, { roundCount: 1, storyTheme });
+    const { roomCode, host } = await createGame(1, { roundCount: 1, storyTheme: "mystery" });
+    await prisma.room.update({ where: { code: roomCode }, data: { storyHook: "removed-hook" } });
+    expect((await getRoomState(host)).game?.storyHook).toBeNull();
     await saveSubmission(host, { roundNumber: 1, text: "Who did it?", final: true });
     await controlRound(host, { action: "skip", roundNumber: 1, phase: "WRITING" });
     await controlRound(host, { action: "skip", roundNumber: 1, phase: "RESULTS" });
 
-    expect(await generate(host)).toMatchObject({ status: "READY", title: "The composed story" });
-    expect(composeStory).toHaveBeenCalledTimes(1);
-    expect(composeStory).toHaveBeenCalledWith(expect.any(Array), storyTheme);
+    expect(await generate(host)).toMatchObject({ status: "READY" });
+    expect(composeStory).toHaveBeenCalledWith(expect.any(Array), "mystery", null);
   });
 
   it("generates nothing without any winning piece", async () => {

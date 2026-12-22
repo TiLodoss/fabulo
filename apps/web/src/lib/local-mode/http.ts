@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
+import { isStoryHook } from "@/lib/story/hooks";
 import { isStoryTheme } from "@/lib/story/themes";
 import type { GameSettings } from "./lobby";
 import type { controlRound, castVote, saveSubmission } from "./rounds";
@@ -76,7 +77,7 @@ export async function readGameSettings(request: Request): Promise<GameSettings> 
   const body = isEmpty ? {} : await readJsonObject(request);
 
   const readSetting = (
-    name: Exclude<keyof GameSettings, "storyTheme">,
+    name: Exclude<keyof GameSettings, "storyTheme" | "storyHook">,
     min: number,
     max: number,
   ) => {
@@ -89,10 +90,15 @@ export async function readGameSettings(request: Request): Promise<GameSettings> 
     return value;
   };
 
-  const { storyTheme = null } = body;
+  const { storyTheme = null, storyHook = null } = body;
 
   if (storyTheme !== null && !isStoryTheme(storyTheme)) {
     throw invalidBody("`storyTheme` n’est pas valide.");
+  }
+
+  // Only a hook of the theme sent with it: there is none without a theme.
+  if (storyHook !== null && !isStoryHook(storyTheme, storyHook)) {
+    throw invalidBody("`storyHook` n’est pas valide.");
   }
 
   return {
@@ -100,6 +106,7 @@ export async function readGameSettings(request: Request): Promise<GameSettings> 
     writingSeconds: readSetting("writingSeconds", 30, 600),
     votingSeconds: readSetting("votingSeconds", 15, 300),
     storyTheme,
+    storyHook,
   };
 }
 

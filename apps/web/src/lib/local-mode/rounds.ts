@@ -11,6 +11,7 @@ import {
   type NextStep,
 } from "./round-rules";
 import { loadFinalStory, type FinalStory } from "@/lib/story/final-story";
+import { isStoryHook } from "@/lib/story/hooks";
 import { isStoryTheme, type StoryTheme } from "@/lib/story/themes";
 import type { StoryPiece } from "@/lib/story/types";
 import { LocalModeError } from "./service";
@@ -28,6 +29,8 @@ export type GameState = {
   roundCount: number;
   /** Chosen by the host, if any. */
   storyTheme: StoryTheme | null;
+  /** A key of STORY_HOOKS[storyTheme], if the host chose one. */
+  storyHook: string | null;
   /** Winning pieces so far, including the current round once its results are known. */
   story: Array<{ roundNumber: number; text: string; author: string }>;
   /** Null once the game is finished. */
@@ -376,10 +379,13 @@ export async function toGameState({ room, round }: Game, now: Date): Promise<Gam
 
   const isFinished = room.status === "FINISHED";
   const pieces = await loadWinningPieces(prisma, room.id);
+  const storyTheme = isStoryTheme(room.storyTheme) ? room.storyTheme : null;
 
   return {
     roundCount: room.roundCount,
-    storyTheme: isStoryTheme(room.storyTheme) ? room.storyTheme : null,
+    storyTheme,
+    // A key removed in a later version drops the hook, and the game goes on.
+    storyHook: isStoryHook(storyTheme, room.storyHook) ? room.storyHook : null,
     story: pieces.map(({ roundNumber, text, author }) => ({ roundNumber, text, author })),
     round: isFinished ? null : toRoundState(room, round, now),
     finalStory: isFinished ? await loadFinalStory(room, room.actorPlayer.role === "HOST") : null,

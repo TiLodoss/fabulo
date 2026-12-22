@@ -7,7 +7,8 @@ import {
   useSetReady,
   useStartGame,
 } from "@/lib/local-mode/queries";
-import { isStoryTheme, STORY_THEMES } from "@/lib/story/themes";
+import { drawStoryHooks, SHOWN_HOOKS, STORY_HOOKS } from "@/lib/story/hooks";
+import { isStoryTheme, STORY_THEMES, type StoryTheme } from "@/lib/story/themes";
 import { styles } from "./styles";
 import { Button, ErrorMessage } from "./ui";
 
@@ -121,6 +122,7 @@ const DEFAULT_SETTINGS: Required<GameSettings> = {
   writingSeconds: 120,
   votingSeconds: 60,
   storyTheme: null,
+  storyHook: null,
 };
 
 function formatOption(name: (typeof SETTINGS)[number]["name"], value: number): string {
@@ -134,6 +136,13 @@ function formatOption(name: (typeof SETTINGS)[number]["name"], value: number): s
 function HostControls({ room }: { room: LocalRoomState }) {
   const startGame = useStartGame(room.roomCode);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  // The hooks offered for the theme: drawn when it is chosen, and again on request.
+  const [hooks, setHooks] = useState<string[]>([]);
+
+  function chooseTheme(storyTheme: StoryTheme | null): void {
+    setSettings({ ...settings, storyTheme, storyHook: null });
+    setHooks(storyTheme ? drawStoryHooks(storyTheme) : []);
+  }
 
   return (
     <>
@@ -165,12 +174,7 @@ function HostControls({ room }: { room: LocalRoomState }) {
           <select
             style={styles.input}
             value={settings.storyTheme ?? ""}
-            onChange={({ target }) =>
-              setSettings({
-                ...settings,
-                storyTheme: isStoryTheme(target.value) ? target.value : null,
-              })
-            }
+            onChange={({ target }) => chooseTheme(isStoryTheme(target.value) ? target.value : null)}
           >
             <option value="">Libre</option>
             {Object.entries(STORY_THEMES).map(([theme, label]) => (
@@ -180,6 +184,19 @@ function HostControls({ room }: { room: LocalRoomState }) {
             ))}
           </select>
         </label>
+        {settings.storyTheme ? (
+          <HookPicker
+            theme={settings.storyTheme}
+            hooks={hooks}
+            value={settings.storyHook}
+            onChange={(storyHook) => setSettings({ ...settings, storyHook })}
+            onDraw={() =>
+              setHooks(
+                drawStoryHooks(settings.storyTheme!, { shown: hooks, kept: settings.storyHook }),
+              )
+            }
+          />
+        ) : null}
       </fieldset>
       <p style={styles.caption} role="status">
         {room.canStart ? "Tout le monde est prêt." : getWaitingReason(room)}
@@ -191,6 +208,42 @@ function HostControls({ room }: { room: LocalRoomState }) {
         Commencer la partie
       </Button>
     </>
+  );
+}
+
+type HookPickerProps = {
+  theme: StoryTheme;
+  hooks: string[];
+  value: string | null;
+  onChange: (hook: string | null) => void;
+  onDraw: () => void;
+};
+
+function HookPicker({ theme, hooks, value, onChange, onDraw }: HookPickerProps) {
+  return (
+    <fieldset style={styles.hooks}>
+      <legend style={styles.hookLegend}>Accroche</legend>
+      {[null, ...hooks].map((hook) => (
+        <label
+          key={hook ?? ""}
+          style={{ ...styles.hookOption, ...(hook === value && styles.chosenHook) }}
+        >
+          <input
+            type="radio"
+            name="storyHook"
+            checked={hook === value}
+            onChange={() => onChange(hook)}
+            style={styles.hookRadio}
+          />
+          {hook ? STORY_HOOKS[theme][hook] : "Aucune"}
+        </label>
+      ))}
+      {Object.keys(STORY_HOOKS[theme]).length > SHOWN_HOOKS ? (
+        <Button secondary onClick={onDraw}>
+          D’autres idées
+        </Button>
+      ) : null}
+    </fieldset>
   );
 }
 
@@ -221,6 +274,35 @@ function PlayerControls({ session, room }: { session: LocalSession; room: LocalR
       >
         {isReady ? "Je ne suis plus prêt" : "Je suis prêt"}
       </Button>
+      <HookCatalog />
     </>
+  );
+}
+
+/**
+ * Every hook of every theme, folded: the players can suggest one to the host aloud, without looking at the
+ * host's screen. Which one the host chooses is only known when the game starts.
+ */
+function HookCatalog() {
+  return (
+    <details style={styles.hookCatalog}>
+      <summary style={styles.hookSummary}>Voir les accroches possibles</summary>
+      <div style={styles.hookCatalogBody}>
+        <p style={styles.caption}>
+          L’hôte choisit le thème et l’accroche&nbsp;: dis-lui laquelle te tente.
+        </p>
+        {/* Only the names of the themes: each one unfolds on its own. */}
+        {(Object.keys(STORY_THEMES) as StoryTheme[]).map((theme) => (
+          <details key={theme}>
+            <summary style={styles.hookThemeSummary}>{STORY_THEMES[theme]}</summary>
+            <ul style={styles.hookCatalogList}>
+              {Object.values(STORY_HOOKS[theme]).map((hook) => (
+                <li key={hook}>{hook}</li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </details>
   );
 }

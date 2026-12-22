@@ -34,3 +34,11 @@ Aucune n’est bloquante : un choix par défaut a été fait pour avancer, facil
 9. **Thème personnalisé.** L’hôte choisit dans la liste. Voudrais-tu aussi un champ libre?
 10. **Annonce du thème.** Les joueurs le découvrent au début de la première manche. L’afficher dès la salle
     d’attente?
+
+## Accroches
+
+11. **Accroche libre.** L’hôte choisit parmi les accroches du thème. Voudrais-tu aussi qu’il puisse écrire la
+    sienne? Il faudrait alors la traiter comme les textes des joueurs dans le message envoyé à Claude.
+12. **Thème « Libre ».** Sans thème, aucune accroche n’est proposée. Faut-il en offrir, tirées de tous les thèmes?
+13. **Histoire finale.** L’accroche n’apparaît que pendant l’écriture. L’afficher aussi sous le titre de
+    l’histoire finale et dans le fichier exporté?

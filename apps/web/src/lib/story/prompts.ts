@@ -1,3 +1,4 @@
+import { getStoryHookLabel } from "./hooks";
 import { STORY_THEMES, type StoryTheme } from "./themes";
 import type { DrawingContext, StoryPiece, StorySectionInput } from "./types";
 
@@ -15,6 +16,8 @@ You receive the winning pieces, in order, as a JSON array of strings inside <pie
 
 A <theme> tag may come first: the theme the host chose for the story. Let it guide the title, the tone and the mood of the illustrations, as far as the pieces allow.
 
+A <hook> tag may follow it: the opening situation the players were invited to start from. The pieces may follow it or leave it: use it to understand them and to inspire the title, but never tell anything from it that the pieces do not tell.
+
 Compose the final story:
 - title: a short title, in the language of the story.
 - sections: exactly one section per piece, in the same order. Keep the content, the events and the language of each piece. Only smooth it lightly so that the story reads continuously: linking words, consistent names and tenses, obvious typos. Do not add events and do not drop any.
@@ -27,9 +30,16 @@ Compose the final story:
 
 The story is read aloud to a group that may include children: keep everything suitable for all ages, and soften anything that is not.`;
 
-export function buildStoryPrompt(pieces: StoryPiece[], theme: StoryTheme | null = null): string {
+/** Only labels of the closed lists reach the prompt: an unknown theme or hook is never sent. */
+export function buildStoryPrompt(
+  pieces: StoryPiece[],
+  theme: StoryTheme | null = null,
+  hook: string | null = null,
+): string {
   const themeTag = theme ? `<theme>${STORY_THEMES[theme]}</theme>\n` : "";
-  return `${themeTag}<pieces>${asData(pieces.map((piece) => piece.text))}</pieces>`;
+  const hookLabel = getStoryHookLabel(theme, hook);
+  const hookTag = hookLabel ? `<hook>${hookLabel}</hook>\n` : "";
+  return `${themeTag}${hookTag}<pieces>${asData(pieces.map((piece) => piece.text))}</pieces>`;
 }
 
 /**

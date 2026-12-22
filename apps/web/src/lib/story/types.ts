@@ -46,8 +46,15 @@ export interface StoryProvider {
   model: string | null;
   /** Draws the illustrations, as shown in the logs. Null for the offline provider. */
   illustrationModel: string | null;
-  /** The theme chosen by the host, if any, guides the tone. */
-  composeStory(pieces: StoryPiece[], theme?: StoryTheme | null): Promise<Generated<ComposedStory>>;
+  /**
+   * The theme chosen by the host, if any, guides the tone. The hook, a key of STORY_HOOKS[theme], is where the
+   * players were invited to start.
+   */
+  composeStory(
+    pieces: StoryPiece[],
+    theme?: StoryTheme | null,
+    hook?: string | null,
+  ): Promise<Generated<ComposedStory>>;
   /** Returns a validated SVG document. */
   drawIllustration(
     section: StorySectionInput,

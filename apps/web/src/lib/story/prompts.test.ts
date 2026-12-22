@@ -24,6 +24,21 @@ describe("buildStoryPrompt", () => {
     );
     expect(buildStoryPrompt(pieces, null)).toBe('<pieces>["Once"]</pieces>');
   });
+
+  it("adds the label of the hook after the theme, only if it belongs to it", () => {
+    const pieces = [{ roundNumber: 1, submissionId: "a", author: "Nova", text: "Once" }];
+
+    expect(buildStoryPrompt(pieces, "christmas", "sick-reindeer")).toBe(
+      '<theme>Noël</theme>\n<hook>Rudolphe est malade le soir de Noël</hook>\n<pieces>["Once"]</pieces>',
+    );
+    expect(buildStoryPrompt(pieces, "comedy", "sick-reindeer")).toBe(
+      '<theme>Comédie absurde</theme>\n<pieces>["Once"]</pieces>',
+    );
+    expect(buildStoryPrompt(pieces, null, "sick-reindeer")).toBe('<pieces>["Once"]</pieces>');
+    expect(buildStoryPrompt(pieces, "christmas", "<b>")).toBe(
+      '<theme>Noël</theme>\n<pieces>["Once"]</pieces>',
+    );
+  });
 });
 
 describe("buildIllustrationPrompt", () => {

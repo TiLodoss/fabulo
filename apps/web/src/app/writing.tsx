@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorMessage, useSaveSubmission } from "@/lib/local-mode/queries";
 import type { GameState, RoundState } from "@/lib/local-mode/rounds";
+import { getStoryHookLabel } from "@/lib/story/hooks";
 import { STORY_THEMES } from "@/lib/story/themes";
 import { useAutosave } from "@/lib/use-autosave";
 import { StoryParts } from "./story";
@@ -15,15 +16,28 @@ type Props = {
   roomCode: string;
   story: GameState["story"];
   storyTheme: GameState["storyTheme"];
+  storyHook: GameState["storyHook"];
   round: RoundState;
   remainingMs: number;
 };
 
-export function WritingPhase({ roomCode, story, storyTheme, round, remainingMs }: Props) {
+export function WritingPhase({
+  roomCode,
+  story,
+  storyTheme,
+  storyHook,
+  round,
+  remainingMs,
+}: Props) {
+  const hook = getStoryHookLabel(storyTheme, storyHook);
+
   return (
     <>
       {storyTheme ? (
-        <p style={styles.banner}>Thème de l’histoire&nbsp;: {STORY_THEMES[storyTheme]}</p>
+        <div style={styles.banner}>
+          <p style={styles.bannerText}>Thème de l’histoire&nbsp;: {STORY_THEMES[storyTheme]}</p>
+          {hook ? <p style={styles.bannerHook}>Accroche&nbsp;: {hook}</p> : null}
+        </div>
       ) : null}
       {story.length > 0 ? (
         <section aria-label="L’histoire jusqu’ici">
@@ -31,7 +45,10 @@ export function WritingPhase({ roomCode, story, storyTheme, round, remainingMs }
           <StoryParts story={story} />
         </section>
       ) : (
-        <p style={styles.caption}>C’est toi qui écris le début de l’histoire.</p>
+        <p style={styles.caption}>
+          C’est toi qui écris le début de l’histoire.
+          {hook ? " Pars de l’accroche, ou emmène-la ailleurs." : null}
+        </p>
       )}
       {round.mySubmission?.isFinal ? (
         <>
@@ -49,7 +66,11 @@ export function WritingPhase({ roomCode, story, storyTheme, round, remainingMs }
   );
 }
 
-function Editor({ roomCode, round, remainingMs }: Omit<Props, "story" | "storyTheme">) {
+function Editor({
+  roomCode,
+  round,
+  remainingMs,
+}: Omit<Props, "story" | "storyTheme" | "storyHook">) {
   // The server text only fills the field on load: it never replaces what is being typed.
   const [savedText] = useState(round.mySubmission?.text ?? "");
   const [text, setText] = useState(savedText);

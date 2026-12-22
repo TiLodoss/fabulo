@@ -46,7 +46,7 @@ function show(finalStory: FinalStory | null, isHost = false) {
     <Providers>
       <FinishedStory
         roomCode="AB23CD"
-        game={{ roundCount: 2, storyTheme: null, story, round: null, finalStory }}
+        game={{ roundCount: 2, storyTheme: null, storyHook: null, story, round: null, finalStory }}
         isHost={isHost}
       />
     </Providers>,
